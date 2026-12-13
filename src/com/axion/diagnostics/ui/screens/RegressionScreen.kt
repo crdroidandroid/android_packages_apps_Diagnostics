@@ -204,7 +204,7 @@ fun RegressionScreen(modifier: Modifier = Modifier) {
                     Text(
                         stringResource(R.string.col_process),
                         style = MaterialTheme.typography.labelSmall,
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f).padding(end = 8.dp)
                     )
                     Text(
                         stringResource(R.string.col_avg),
@@ -224,7 +224,7 @@ fun RegressionScreen(modifier: Modifier = Modifier) {
                     Text(
                         stringResource(R.string.col_rss),
                         style = MaterialTheme.typography.labelSmall,
-                        modifier = Modifier.width(56.dp)
+                        modifier = Modifier.width(64.dp)
                     )
                 }
                 HorizontalDivider()
@@ -256,14 +256,22 @@ fun RegressionScreen(modifier: Modifier = Modifier) {
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        MonoText(proc.name.take(18))
-                        MonoText("%.1f".format(proc.avgCpu))
-                        MonoText("%.1f".format(proc.peakCpu))
+                        MonoText(
+                            proc.name,
+                            modifier = Modifier.weight(1f).padding(end = 8.dp)
+                        )
+                        MonoText("%.1f".format(proc.avgCpu), modifier = Modifier.width(48.dp))
+                        MonoText("%.1f".format(proc.peakCpu), modifier = Modifier.width(48.dp))
                         MonoText(
                             "%+.0f%%".format(proc.cpuTrend),
-                            color = cpuTrendColor
+                            color = cpuTrendColor,
+                            modifier = Modifier.width(48.dp)
                         )
-                        MonoText(formatKb(proc.currentRss), color = rssTrendColor)
+                        MonoText(
+                            formatKb(proc.currentRss),
+                            color = rssTrendColor,
+                            modifier = Modifier.width(64.dp)
+                        )
                     }
 
                     if (selectedProcess?.pid == proc.pid) {
