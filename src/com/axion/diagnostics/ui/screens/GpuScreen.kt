@@ -64,7 +64,9 @@ fun GpuScreen(modifier: Modifier = Modifier) {
                     usageHistory = (usageHistory + snapshot.busyPercent.toFloat()).takeLast(32)
                 }
             } catch (e: Exception) {
-                gpu = GpuSnapshot(0, 0, 0, 0, "unavailable", emptyList(), false)
+                if (gpu?.available != true) {
+                    gpu = GpuSnapshot(0, 0, 0, 0, "unavailable", emptyList(), false)
+                }
             }
             delay(2000)
         }

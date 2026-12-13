@@ -38,13 +38,17 @@ object GpuCollector {
         val freqFile = File(currentNode)
         if (!freqFile.exists()) return GpuSnapshot(0, 0, 0, 0, "unavailable", emptyList(), false)
         val rawFreq = runCatching { freqFile.readText().trim().toLong() }.getOrDefault(0L)
-        val curFreq = KernelConfig.scaleFreqToMhz(rawFreq)
-        if (curFreq <= 0) return GpuSnapshot(0, 0, 0, 0, "unavailable", emptyList(), false)
+        val maxFreq = readScaledFreqFromNode(config.node, "max_freq")
+        val minFreq = readScaledFreqFromNode(config.node, "min_freq")
+        val curFreq = KernelConfig.scaleFreqToMhz(rawFreq).takeIf { it > 0 }
+            ?: readScaledFreqFromNode(config.node, "cur_freq").takeIf { it > 0 }
+            ?: minFreq
+        if (curFreq <= 0 && maxFreq <= 0 && config.values.isEmpty()) {
+            return GpuSnapshot(0, 0, 0, 0, "unavailable", emptyList(), false)
+        }
 
         val busy = readBusyFromNode(config.usageNode)
         val governor = findGpuGovernor()
-        val maxFreq = readScaledFreqFromNode(config.node, "max_freq")
-        val minFreq = readScaledFreqFromNode(config.node, "min_freq")
 
         return GpuSnapshot(curFreq, maxFreq, minFreq, busy, governor, config.values, true)
     }
@@ -53,7 +57,7 @@ object GpuCollector {
         if (node == null) return 0
         val file = File(node)
         if (!file.exists()) return 0
-        return runCatching { file.readText().trim().replace("%", "").toInt() }.getOrDefault(0).coerceIn(0, 100)
+        return runCatching { file.readText().replace("%", "").trim().toInt() }.getOrDefault(0).coerceIn(0, 100)
     }
 
     private fun readScaledFreqFromNode(baseNode: String?, fileName: String): Int {
