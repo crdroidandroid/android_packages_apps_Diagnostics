@@ -145,7 +145,7 @@ fun AppPowerScreen(modifier: Modifier = Modifier) {
                         modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        MonoText(app.label.take(20))
+                        MonoText(app.label, modifier = Modifier.weight(1f).padding(end = 8.dp))
                         MonoText("%.1f%%".format(app.cpuPercent))
                         MonoText(
                             "trend: %+.0f%%".format(app.cpuTrend),
@@ -165,7 +165,7 @@ fun AppPowerScreen(modifier: Modifier = Modifier) {
                         modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        MonoText(app.label.take(20))
+                        MonoText(app.label, modifier = Modifier.weight(1f).padding(end = 8.dp))
                         MonoText(formatKb(app.rssKb))
                         MonoText(
                             "trend: %+.0f%%".format(app.rssTrend),
@@ -188,13 +188,13 @@ private fun AppSummaryRow(app: AppUsage, expandedUid: Int, onToggle: (Int) -> Un
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(modifier = Modifier.weight(1f)) {
+        Column(modifier = Modifier.weight(1f).padding(end = 4.dp)) {
             Text(
-                app.label.take(22),
+                app.label,
                 style = MaterialTheme.typography.bodySmall,
                 fontWeight = FontWeight.Medium
             )
-            MonoText(app.packageName.take(28))
+            MonoText(app.packageName)
         }
         TypeBadge(app.primaryType)
         MonoText("%.1f%%".format(app.cpuPercent), color = severityColor(app.cpuPercent, 10f, 30f))
@@ -277,7 +277,7 @@ private fun AppFullDetail(app: AppUsage) {
                                 modifier = Modifier.weight(1f)
                             ) {
                                 TypeBadge(proc.type)
-                                MonoText("${proc.name.take(18)} (${proc.pid})")
+                                MonoText("${proc.name} (${proc.pid})")
                             }
                             MonoText("%.1f%%".format(proc.cpuPercent))
                             MonoText(

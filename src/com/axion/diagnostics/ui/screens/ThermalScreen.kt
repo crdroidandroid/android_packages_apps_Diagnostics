@@ -118,7 +118,7 @@ fun ThermalScreen(modifier: Modifier = Modifier) {
                         modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        MonoText(zone.type.take(25))
+                        MonoText(zone.type, modifier = Modifier.weight(1f).padding(end = 8.dp))
                         MonoText("%.1f°C".format(zone.temperatureC), color = tempColor)
                     }
                 }
@@ -165,7 +165,7 @@ fun ThermalScreen(modifier: Modifier = Modifier) {
                             modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            MonoText(cd.type.take(30))
+                            MonoText(cd.type, modifier = Modifier.weight(1f).padding(end = 8.dp))
                             MonoText("${cd.currentState}/${cd.maxState}")
                         }
                     }

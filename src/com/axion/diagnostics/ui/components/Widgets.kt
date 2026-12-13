@@ -140,7 +140,8 @@ fun UsageBar(
             Text(
                 text = label,
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f).padding(end = 8.dp)
             )
             Text(
                 text = if (detail.isNotEmpty()) detail else "%.1f%%".format(percent),

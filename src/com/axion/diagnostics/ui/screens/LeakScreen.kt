@@ -231,7 +231,7 @@ fun LeakScreen(modifier: Modifier = Modifier) {
                             .padding(vertical = 3.dp),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        MonoText("${c.name.take(18)} (${c.pid})")
+                        MonoText("${c.name} (${c.pid})", modifier = Modifier.weight(1f).padding(end = 8.dp))
                         MonoText("+${formatKb(c.growthKb)}")
                         MonoText("%+.1f%%".format(c.growthPercent))
                         MonoText("${c.samples.size}s")
@@ -251,7 +251,7 @@ fun LeakScreen(modifier: Modifier = Modifier) {
                         modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        MonoText(c.name.take(20))
+                        MonoText(c.name, modifier = Modifier.weight(1f).padding(end = 8.dp))
                         MonoText(formatKb(c.currentRssKb))
                         MonoText(
                             "${formatKb(c.growthKb)}",
