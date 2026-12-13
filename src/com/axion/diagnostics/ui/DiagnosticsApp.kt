@@ -53,11 +53,15 @@ import com.axion.diagnostics.service.CpuOverlayService
 import com.axion.diagnostics.ui.screens.AppPowerScreen
 import com.axion.diagnostics.ui.screens.BatteryScreen
 import com.axion.diagnostics.ui.screens.CpuScreen
+import com.axion.diagnostics.ui.screens.DrainScreen
 import com.axion.diagnostics.ui.screens.GpuScreen
+import com.axion.diagnostics.ui.screens.LeakScreen
 import com.axion.diagnostics.ui.screens.MemoryScreen
 import com.axion.diagnostics.ui.screens.MoreScreen
 import com.axion.diagnostics.ui.screens.OverviewScreen
+import com.axion.diagnostics.ui.screens.RegressionScreen
 import com.axion.diagnostics.ui.screens.StorageScreen
+import com.axion.diagnostics.ui.screens.SystemServerScreen
 import com.axion.diagnostics.ui.screens.ThermalScreen
 
 private val tabTitles = listOf(
@@ -67,8 +71,12 @@ private val tabTitles = listOf(
     R.string.tab_gpu,
     R.string.tab_memory,
     R.string.tab_battery,
+    R.string.diagnostics_tab_drain,
     R.string.tab_thermal,
     R.string.more_storage,
+    R.string.diagnostics_tab_leaks,
+    R.string.diagnostics_tab_regression,
+    R.string.diagnostics_tab_system_server,
     R.string.tab_more
 )
 
@@ -154,9 +162,13 @@ fun DiagnosticsApp() {
                     3 -> GpuScreen()
                     4 -> MemoryScreen()
                     5 -> BatteryScreen()
-                    6 -> ThermalScreen()
-                    7 -> StorageScreen()
-                    8 -> MoreScreen()
+                    6 -> DrainScreen()
+                    7 -> ThermalScreen()
+                    8 -> StorageScreen()
+                    9 -> LeakScreen()
+                    10 -> RegressionScreen()
+                    11 -> SystemServerScreen()
+                    12 -> MoreScreen()
                 }
             }
         }

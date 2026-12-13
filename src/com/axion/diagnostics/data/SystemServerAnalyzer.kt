@@ -74,6 +74,7 @@ object SystemServerAnalyzer {
     private var previousThreadTicks = mutableMapOf<Int, Long>()
     @Volatile private var previousSystemTotal = 0L
     private val threadCpuHistory = mutableMapOf<Int, MutableList<Float>>()
+    @Volatile private var tasksDenied = false
 
     fun collect(): SystemServerSnapshot = synchronized(lock) {
         val ssPid = findSystemServerPid()
@@ -88,7 +89,9 @@ object SystemServerAnalyzer {
         val threadInfos = mutableListOf<ThreadInfo>()
         val taskDir = File("/proc/$ssPid/task")
 
-        taskDir.listFiles()?.forEach { tidDir ->
+        val tidDirs = if (tasksDenied) null else taskDir.listFiles()
+        if (tidDirs == null) tasksDenied = true
+        tidDirs?.forEach { tidDir ->
             val tid = tidDir.name.toIntOrNull() ?: return@forEach
             val threadStat = readThreadStat(tidDir) ?: return@forEach
 
@@ -144,7 +147,12 @@ object SystemServerAnalyzer {
         val memInfo = ProcessCollector.processMemoryInfo(listOf(ssPid))?.firstOrNull()
         val rssKb = memInfo?.totalRss?.toLong()?.takeIf { it > 0 } ?: readProcRss(ssPid)
         val pssKb = memInfo?.totalPss?.toLong()?.takeIf { it > 0 } ?: readProcPss(ssPid)
-        val totalCpu = threadInfos.sumOf { it.cpuPercent.toDouble() }.toFloat()
+        val totalCpu = if (threadInfos.isNotEmpty()) {
+            threadInfos.sumOf { it.cpuPercent.toDouble() }.toFloat()
+        } else {
+            ProcessCollector.collect(topN = Int.MAX_VALUE, maxAgeMs = 2_000L)
+                .firstOrNull { it.pid == ssPid }?.cpuPercent ?: 0f
+        }
 
         val binderStats = readBinderStats(ssPid)
         val cpuPressure = readPsi("/proc/pressure/cpu")

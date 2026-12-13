@@ -98,7 +98,16 @@ fun SystemServerScreen(modifier: Modifier = Modifier) {
                 UsageBar(stringResource(R.string.label_total_cpu), ss.totalCpuPercent)
                 StatRow(stringResource(R.string.col_rss), formatKb(ss.totalRssKb))
                 StatRow(stringResource(R.string.label_pss_short), formatKb(ss.totalPssKb))
-                StatRow(stringResource(R.string.label_threads), "${ss.totalThreads}")
+                if (ss.totalThreads > 0) {
+                    StatRow(stringResource(R.string.label_threads), "${ss.totalThreads}")
+                } else {
+                    Text(
+                        stringResource(R.string.diagnostics_ss_threads_unavailable),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 4.dp)
+                    )
+                }
 
                 Spacer(Modifier.height(8.dp))
                 OutlinedButton(onClick = {
