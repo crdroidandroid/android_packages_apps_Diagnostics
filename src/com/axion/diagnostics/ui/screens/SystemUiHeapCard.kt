@@ -22,6 +22,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -80,11 +81,19 @@ fun SystemUiHeapCard() {
                 enabled = !busy
             )
         }
-        Button(
-            onClick = { SystemUiHeapCapture.capture(context, includeImages) },
-            enabled = !busy,
-            modifier = Modifier.padding(top = 4.dp)
-        ) { Text(stringResource(R.string.diagnostics_heap_capture)) }
+        Row(
+            modifier = Modifier.padding(top = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Button(
+                onClick = { SystemUiHeapCapture.capture(context, includeImages) },
+                enabled = !busy
+            ) { Text(stringResource(R.string.diagnostics_heap_capture)) }
+            OutlinedButton(
+                onClick = { SystemUiHeapCapture.clear(context) },
+                enabled = !busy
+            ) { Text(stringResource(R.string.action_clear)) }
+        }
 
         when (val s = state) {
             HeapCaptureState.Idle -> Unit

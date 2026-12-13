@@ -263,7 +263,6 @@
 
     <!-- Regression -->
     <string name="action_export">Export</string>
-    <string name="action_clear">Clear</string>
     <string name="col_avg">Avg</string>
     <string name="col_peak">Peak</string>
     <string name="col_trend">Trend</string>
@@ -350,6 +349,7 @@
     <string name="monitor_service_active_minimal">Monitoring system health in the background</string>
 
     <!-- Shared -->
+    <string name="action_clear">Clear</string>
     <string name="action_start">Start</string>
     <string name="action_stop">Stop</string>
     <string name="action_export_report">Export Report</string>

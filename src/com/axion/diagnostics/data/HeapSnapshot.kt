@@ -64,6 +64,13 @@ object SystemUiHeapCapture {
         }
     }
 
+    @Synchronized
+    fun clear(context: Context) {
+        if (job?.isActive == true) return
+        dumpDir(context.applicationContext).listFiles()?.forEach { it.delete() }
+        _state.value = HeapCaptureState.Idle
+    }
+
     private fun captureAndAnalyze(context: Context, includeImages: Boolean): HeapSnapshot {
         val dir = dumpDir(context)
         val capturedAt = System.currentTimeMillis()
