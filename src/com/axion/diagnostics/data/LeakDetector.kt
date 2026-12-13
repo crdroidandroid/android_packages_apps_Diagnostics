@@ -80,32 +80,45 @@ object LeakDetector {
         if (!isTracking) return
         val now = System.currentTimeMillis()
 
-        val procDir = File("/proc")
-        procDir.listFiles()?.filter { it.name.all { c -> c.isDigit() } }?.forEach { pidDir ->
-            val pid = pidDir.name.toIntOrNull() ?: return@forEach
-            val status = readStatus(pidDir) ?: return@forEach
-
-            val samples = processMemory.computeIfAbsent(pid) { CopyOnWriteArrayList() }
-            samples.add(
+        val infos = ProcessCollector.runningAppProcesses()
+        val memInfos = ProcessCollector.processMemoryInfo(infos.map { it.pid })
+        infos.forEachIndexed { index, info ->
+            val pid = info.pid
+            val mem = memInfos?.getOrNull(index)
+            val status = readStatus(File("/proc/$pid"))?.takeIf { it.rssKb > 0 }
+            val sample = if (status != null) {
                 MemorySample(
                     timestamp = now,
                     rssKb = status.rssKb,
-                    pssKb = readPss(pid),
+                    pssKb = mem?.totalPss?.toLong()?.takeIf { it > 0 } ?: readPss(pid),
                     vssKb = status.vssKb,
                     swapKb = status.swapKb
                 )
-            )
+            } else {
+                val memInfo = mem ?: return@forEachIndexed
+                val rss = memInfo.totalRss.toLong()
+                if (rss <= 0) return@forEachIndexed
+                MemorySample(
+                    timestamp = now,
+                    rssKb = rss,
+                    pssKb = memInfo.totalPss.toLong(),
+                    vssKb = 0L,
+                    swapKb = memInfo.totalSwappedOutPss.toLong()
+                )
+            }
+
+            val samples = processMemory.computeIfAbsent(pid) { CopyOnWriteArrayList() }
+            samples.add(sample)
             if (samples.size > MAX_SAMPLES) samples.removeAt(0)
 
             if (!processNames.containsKey(pid)) {
-                processNames[pid] = status.name
-                processUids[pid] = status.uid
+                processNames[pid] = info.processName
+                processUids[pid] = info.uid
             }
         }
 
-        processMemory.keys.retainAll { pid ->
-            File("/proc/$pid").exists()
-        }
+        val livePids = infos.map { it.pid }.toSet()
+        processMemory.keys.retainAll(livePids)
         val activePids = processMemory.keys
         processNames.keys.retainAll(activePids)
         processUids.keys.retainAll(activePids)

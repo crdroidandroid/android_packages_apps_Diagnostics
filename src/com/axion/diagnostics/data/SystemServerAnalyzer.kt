@@ -163,25 +163,10 @@ object SystemServerAnalyzer {
         )
     }
 
-    private fun findSystemServerPid(): Int {
-        val pid = ProcCommand.readOutput("pidof", "system_server")?.trim()?.toIntOrNull()
-        if (pid != null && pid > 0) return pid
-
-        val procDir = File("/proc")
-        val dirs = procDir.listFiles() ?: return 0
-        for (pidDir in dirs) {
-            if (!pidDir.name.all { c -> c.isDigit() }) continue
-            val cmdline = runCatching {
-                File(pidDir, "cmdline").readBytes()
-                    .toString(Charsets.UTF_8)
-                    .split('\u0000')
-                    .firstOrNull()
-                    ?.trim()
-            }.getOrNull() ?: continue
-            if (cmdline == "system_server") return pidDir.name.toIntOrNull() ?: 0
-        }
-        return 0
-    }
+    private fun findSystemServerPid(): Int =
+        ProcessCollector.runningAppProcesses()
+            .firstOrNull { it.processName == "system" && it.uid == android.os.Process.SYSTEM_UID }
+            ?.pid ?: 0
 
     private data class ThreadStat(
         val name: String,

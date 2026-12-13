@@ -18,6 +18,7 @@ package com.axion.diagnostics.data
 
 import android.app.ActivityManager
 import android.app.ActivityThread
+import android.os.Debug
 import java.io.File
 
 data class ProcessSnapshot(
@@ -55,28 +56,48 @@ object ProcessCollector {
             last.take(topN)
         }
 
+    internal fun runningAppProcesses(): List<ActivityManager.RunningAppProcessInfo> {
+        val am = activityManager() ?: return emptyList()
+        return runCatching { am.runningAppProcesses }.getOrNull().orEmpty().filter { it.pid > 0 }
+    }
+
+    internal fun processMemoryInfo(pids: List<Int>): Array<Debug.MemoryInfo>? {
+        if (pids.isEmpty()) return null
+        val am = activityManager() ?: return null
+        return runCatching { am.getProcessMemoryInfo(pids.toIntArray()) }.getOrNull()
+    }
+
+    private fun activityManager(): ActivityManager? = runCatching {
+        ActivityThread.currentApplication()?.getSystemService(ActivityManager::class.java)
+    }.getOrNull()
+
     private fun sample(): List<ProcessSnapshot> {
         val systemTotal = readSystemTotalTicks()
-
         val systemDelta = systemTotal - previousSystemTotal
 
-        val procDir = File("/proc")
+        val infos = runningAppProcesses()
+        val memInfos = processMemoryInfo(infos.map { it.pid })
         val processes = mutableListOf<ProcessSnapshot>()
+        val unreadable = mutableListOf<Pair<ActivityManager.RunningAppProcessInfo, Long>>()
 
-        procDir.listFiles()?.filter { it.name.all { c -> c.isDigit() } }?.forEach { pidDir ->
-            val pid = pidDir.name.toIntOrNull() ?: return@forEach
-            val stat = readProcStat(pidDir) ?: return@forEach
+        infos.forEachIndexed { index, info ->
+            val pidDir = File("/proc/${info.pid}")
+            val stat = readProcStat(pidDir)
+            if (stat == null) {
+                unreadable.add(info to (memInfos?.getOrNull(index)?.totalRss?.toLong() ?: 0L))
+                return@forEachIndexed
+            }
             val status = readProcStatus(pidDir)
 
             val totalTicks = stat.utime + stat.stime
-            val prev = previousTicks[pid]
+            val prev = previousTicks[info.pid]
             val cpuPercent = if (prev != null && systemDelta > 0) {
                 val tickDelta = totalTicks - prev.first
                 (tickDelta.toFloat() / systemDelta * 100f).coerceIn(0f, 800f)
             } else {
                 0f
             }
-            previousTicks[pid] = Pair(totalTicks, systemTotal)
+            previousTicks[info.pid] = Pair(totalTicks, systemTotal)
 
             val oomAdj = runCatching {
                 File(pidDir, "oom_score_adj").readText().trim().toInt()
@@ -84,19 +105,19 @@ object ProcessCollector {
 
             processes.add(
                 ProcessSnapshot(
-                    pid = pid,
-                    name = stat.comm,
+                    pid = info.pid,
+                    name = info.processName,
                     state = stat.state,
                     cpuPercent = cpuPercent,
                     rssKb = status.rssKb,
                     threads = stat.numThreads,
-                    uid = status.uid,
+                    uid = info.uid,
                     oomAdj = oomAdj
                 )
             )
         }
 
-        processes.addAll(collectAppProcesses(processes, systemDelta))
+        processes.addAll(buildUnreadable(unreadable, processes, systemDelta))
 
         previousSystemTotal = systemTotal
         previousTicks.keys.retainAll(processes.map { it.pid }.toSet())
@@ -104,26 +125,18 @@ object ProcessCollector {
         return processes.sortedByDescending { it.cpuPercent }
     }
 
-    private fun collectAppProcesses(
+    private fun buildUnreadable(
+        infos: List<Pair<ActivityManager.RunningAppProcessInfo, Long>>,
         known: List<ProcessSnapshot>,
         systemDelta: Long
     ): List<ProcessSnapshot> {
-        val am = runCatching {
-            ActivityThread.currentApplication()?.getSystemService(ActivityManager::class.java)
-        }.getOrNull() ?: return emptyList()
-        val knownPids = known.map { it.pid }.toSet()
-        val infos = runCatching { am.runningAppProcesses }.getOrNull().orEmpty()
-            .filter { it.pid > 0 && it.pid !in knownPids }
         if (infos.isEmpty()) return emptyList()
 
-        val memInfos = runCatching {
-            am.getProcessMemoryInfo(infos.map { it.pid }.toIntArray())
-        }.getOrNull()
-
         val uidTicks = readUidCpuTicks()
-        val knownCpuByUid = known.groupBy { it.uid }.mapValues { (_, list) -> list.sumOf { it.cpuPercent.toDouble() }.toFloat() }
+        val knownCpuByUid = known.groupBy { it.uid }
+            .mapValues { (_, list) -> list.sumOf { it.cpuPercent.toDouble() }.toFloat() }
         val uidCpu = mutableMapOf<Int, Float>()
-        for (uid in infos.map { it.uid }.toSet()) {
+        for (uid in infos.map { it.first.uid }.toSet()) {
             val ticks = uidTicks[uid] ?: continue
             val prev = previousUidTicks[uid]
             if (prev != null && systemDelta > 0) {
@@ -133,12 +146,11 @@ object ProcessCollector {
         }
         previousUidTicks = uidTicks.toMutableMap()
 
-        val mainPidByUid = infos.groupBy { it.uid }.mapValues { (_, list) ->
+        val mainPidByUid = infos.map { it.first }.groupBy { it.uid }.mapValues { (_, list) ->
             (list.firstOrNull { !it.processName.contains(':') } ?: list.first()).pid
         }
 
-        return infos.mapIndexed { index, info ->
-            val rssKb = memInfos?.getOrNull(index)?.totalRss?.toLong() ?: 0L
+        return infos.map { (info, rssKb) ->
             ProcessSnapshot(
                 pid = info.pid,
                 name = info.processName,
