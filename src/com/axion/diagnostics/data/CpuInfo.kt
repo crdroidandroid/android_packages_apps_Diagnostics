@@ -87,8 +87,10 @@ object CpuCollector {
     }
 
     private fun sample(): CpuSnapshot {
-        val statLines = File("/proc/stat").readLines()
-        val loadAvgParts = File("/proc/loadavg").readText().trim().split("\\s+".toRegex())
+        val statLines = runCatching { File("/proc/stat").readLines() }.getOrDefault(emptyList())
+        val loadAvgParts = runCatching {
+            File("/proc/loadavg").readText().trim().split("\\s+".toRegex())
+        }.getOrDefault(emptyList())
 
         val totalLine = statLines.firstOrNull { it.startsWith("cpu ") } ?: return CpuSnapshot(
             totalUsage = 0f, userPercent = 0f, systemPercent = 0f, iowaitPercent = 0f, irqPercent = 0f,

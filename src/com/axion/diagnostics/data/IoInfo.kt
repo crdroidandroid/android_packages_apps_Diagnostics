@@ -80,27 +80,29 @@ object IoCollector {
     private fun sample(): IoSnapshot {
         val disks = mutableListOf<DiskStats>()
 
-        File("/proc/diskstats").forEachLine { line ->
-            val parts = line.trim().split("\\s+".toRegex())
-            if (parts.size >= 14) {
-                val name = parts[2]
-                if (isWholeBlockDevice(name)) {
-                    disks.add(
-                        DiskStats(
-                            device = name,
-                            readsCompleted = parts[3].toLongOrNull() ?: 0,
-                            readsMerged = parts[4].toLongOrNull() ?: 0,
-                            sectorsRead = parts[5].toLongOrNull() ?: 0,
-                            readTimeMs = parts[6].toLongOrNull() ?: 0,
-                            writesCompleted = parts[7].toLongOrNull() ?: 0,
-                            writesMerged = parts[8].toLongOrNull() ?: 0,
-                            sectorsWritten = parts[9].toLongOrNull() ?: 0,
-                            writeTimeMs = parts[10].toLongOrNull() ?: 0,
-                            ioInProgress = parts[11].toLongOrNull() ?: 0,
-                            ioTimeMs = parts[12].toLongOrNull() ?: 0,
-                            weightedIoTimeMs = parts[13].toLongOrNull() ?: 0
+        runCatching {
+            File("/proc/diskstats").forEachLine { line ->
+                val parts = line.trim().split("\\s+".toRegex())
+                if (parts.size >= 14) {
+                    val name = parts[2]
+                    if (isWholeBlockDevice(name)) {
+                        disks.add(
+                            DiskStats(
+                                device = name,
+                                readsCompleted = parts[3].toLongOrNull() ?: 0,
+                                readsMerged = parts[4].toLongOrNull() ?: 0,
+                                sectorsRead = parts[5].toLongOrNull() ?: 0,
+                                readTimeMs = parts[6].toLongOrNull() ?: 0,
+                                writesCompleted = parts[7].toLongOrNull() ?: 0,
+                                writesMerged = parts[8].toLongOrNull() ?: 0,
+                                sectorsWritten = parts[9].toLongOrNull() ?: 0,
+                                writeTimeMs = parts[10].toLongOrNull() ?: 0,
+                                ioInProgress = parts[11].toLongOrNull() ?: 0,
+                                ioTimeMs = parts[12].toLongOrNull() ?: 0,
+                                weightedIoTimeMs = parts[13].toLongOrNull() ?: 0
+                            )
                         )
-                    )
+                    }
                 }
             }
         }
