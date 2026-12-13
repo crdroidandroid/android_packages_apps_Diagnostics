@@ -162,6 +162,8 @@
     <string name="label_plugged">Plugged</string>
     <string name="label_current_avg">Current Avg</string>
     <string name="label_capacity">Capacity</string>
+    <string name="diagnostics_label_design_capacity">Design Capacity</string>
+    <string name="diagnostics_label_capacity_health">Capacity Health</string>
     <string name="label_charge_counter">Charge Counter</string>
     <string name="label_cycle_count">Cycle Count</string>
     <string name="label_time">Time</string>

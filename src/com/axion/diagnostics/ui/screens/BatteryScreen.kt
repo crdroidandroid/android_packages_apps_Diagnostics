@@ -97,10 +97,10 @@ fun BatteryScreen(modifier: Modifier = Modifier) {
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         battery?.let { b ->
-            val charging = b.status == "Charging"
+            val charging = b.isCharging
             val heroColor =
                 if (charging) DiagnosticsColors.positive else MaterialTheme.colorScheme.onSurface
-            val sign = if (charging) "+" else "-"
+            val sign = b.currentSign
 
             MetricProgressCard(
                 title = stringResource(R.string.label_battery),
@@ -131,10 +131,10 @@ fun BatteryScreen(modifier: Modifier = Modifier) {
                             color = heroColor
                         )
                         Text(
-                            if (charging) {
-                                stringResource(R.string.battery_charging)
-                            } else {
-                                stringResource(R.string.battery_discharging)
+                            when {
+                                charging -> stringResource(R.string.battery_charging)
+                                b.isPlugged -> b.status
+                                else -> stringResource(R.string.battery_discharging)
                             },
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -162,9 +162,26 @@ fun BatteryScreen(modifier: Modifier = Modifier) {
                 StatRow(stringResource(R.string.label_plugged), b.plugged)
                 StatRow(stringResource(R.string.label_technology), b.technology)
                 StatRow(stringResource(R.string.label_voltage), "%.3f V".format(b.voltageV))
-                StatRow(stringResource(R.string.label_current_avg), "${b.currentAvgMa} mA")
+                if (b.currentAvgMa != 0) {
+                    StatRow(
+                        stringResource(R.string.label_current_avg),
+                        "$sign${abs(b.currentAvgMa)} mA"
+                    )
+                }
                 if (b.capacityUah > 0) {
                     StatRow(stringResource(R.string.label_capacity), "${b.capacityUah / 1000} mAh")
+                }
+                if (b.designCapacityUah > 0) {
+                    StatRow(
+                        stringResource(R.string.diagnostics_label_design_capacity),
+                        "${b.designCapacityUah / 1000} mAh"
+                    )
+                }
+                if (b.capacityHealthPercent > 0f) {
+                    StatRow(
+                        stringResource(R.string.diagnostics_label_capacity_health),
+                        "%.1f%%".format(b.capacityHealthPercent)
+                    )
                 }
                 if (b.chargeCounterUah != 0) {
                     StatRow(

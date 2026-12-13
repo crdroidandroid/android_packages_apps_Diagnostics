@@ -39,9 +39,19 @@ data class BatterySnapshot(
     val energyCounterNwh: Long,
     val capacityUah: Int,
     val cycleCount: Int,
-    val drainRatePerHour: Float
+    val drainRatePerHour: Float,
+    val designCapacityUah: Int = 0
 ) {
     val levelPercent get() = if (scale > 0) level * 100 / scale else 0
+    val isPlugged get() = plugged != "Unplugged"
+    val isCharging get() = status == "Charging"
+    val currentSign get() = when {
+        isCharging -> "+"
+        isPlugged -> ""
+        else -> "-"
+    }
+    val capacityHealthPercent get() =
+        if (capacityUah > 0 && designCapacityUah > 0) capacityUah * 100f / designCapacityUah else 0f
 }
 
 object BatteryCollector {
@@ -49,6 +59,8 @@ object BatteryCollector {
     @Volatile private var lastLevel = -1
     @Volatile private var lastTimestamp = 0L
     @Volatile private var drainRate = 0f
+    private val currentSamples = ArrayDeque<Int>()
+    private const val CURRENT_SAMPLES = 10
 
     fun collect(context: Context): BatterySnapshot {
         val batteryIntent = context.registerReceiver(
@@ -74,7 +86,17 @@ object BatteryCollector {
             ?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CHARGE_COUNTER) ?: 0
         val energyCounter = bm
             ?.getLongProperty(BatteryManager.BATTERY_PROPERTY_ENERGY_COUNTER) ?: 0L
-        val capacity = readIntFromPower("charge_full") ?: 0
+        val currentNowMa = normalizeBatteryCurrentMa(currentNow)
+        val currentAvgMa = normalizeBatteryCurrentMa(currentAvg).takeIf { it != 0 }
+            ?: rollingAverage(currentNowMa)
+        val levelPercent = if (scale > 0 && level > 0) level * 100 / scale else 0
+        val capacity = readIntFromPower("charge_full")?.takeIf { it > 0 }
+            ?: if (chargeCounter > 0 && levelPercent > 0) {
+                (chargeCounter.toLong() * 100 / levelPercent).toInt()
+            } else {
+                0
+            }
+        val designCapacity = readIntFromPower("charge_full_design")?.takeIf { it > 0 } ?: 0
         val cycleCount = readIntFromPower("cycle_count") ?: 0
 
         val now = System.currentTimeMillis()
@@ -99,14 +121,23 @@ object BatteryCollector {
             technology = technology,
             temperatureC = tempRaw / 10f,
             voltageV = if (voltageRaw > 1000) voltageRaw / 1000f else voltageRaw.toFloat(),
-            currentNowMa = normalizeBatteryCurrentMa(currentNow),
-            currentAvgMa = normalizeBatteryCurrentMa(currentAvg),
+            currentNowMa = currentNowMa,
+            currentAvgMa = currentAvgMa,
             chargeCounterUah = chargeCounter,
             energyCounterNwh = energyCounter,
             capacityUah = capacity,
             cycleCount = cycleCount,
-            drainRatePerHour = drainRate
+            drainRatePerHour = drainRate,
+            designCapacityUah = designCapacity
         )
+    }
+
+    private fun rollingAverage(currentMa: Int): Int = synchronized(currentSamples) {
+        if (currentMa != 0) {
+            currentSamples.addLast(currentMa)
+            while (currentSamples.size > CURRENT_SAMPLES) currentSamples.removeFirst()
+        }
+        if (currentSamples.isEmpty()) 0 else currentSamples.average().roundToInt()
     }
 
     private fun readIntFromPower(name: String): Int? {
