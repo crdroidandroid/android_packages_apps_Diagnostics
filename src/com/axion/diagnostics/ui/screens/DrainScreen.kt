@@ -118,7 +118,7 @@ fun DrainScreen(modifier: Modifier = Modifier) {
                             stringResource(R.string.screen_off)
                         }
                         Text(
-                            "${s.currentLevel}% | ${s.currentMa} mA | $screenState",
+                            "${s.currentLevel}% | ${kotlin.math.abs(s.currentMa)} mA | $screenState",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -159,7 +159,10 @@ fun DrainScreen(modifier: Modifier = Modifier) {
         summary?.let { s ->
             StatCard(stringResource(R.string.drain_current_draw)) {
                 StatRow(stringResource(R.string.label_battery_level), "${s.currentLevel}%")
-                StatRow(stringResource(R.string.label_instant_current), "${s.currentMa} mA")
+                StatRow(
+                    stringResource(R.string.label_instant_current),
+                    "${kotlin.math.abs(s.currentMa)} mA"
+                )
                 StatRow(
                     stringResource(R.string.label_charging),
                     if (s.isCharging) {
@@ -222,19 +225,23 @@ fun DrainScreen(modifier: Modifier = Modifier) {
                     ) {
                         Text(
                             stringResource(R.string.col_hour),
-                            style = MaterialTheme.typography.labelSmall
+                            style = MaterialTheme.typography.labelSmall,
+                            modifier = Modifier.weight(1f)
                         )
                         Text(
                             stringResource(R.string.col_drain),
-                            style = MaterialTheme.typography.labelSmall
+                            style = MaterialTheme.typography.labelSmall,
+                            modifier = Modifier.weight(1f)
                         )
                         Text(
                             stringResource(R.string.col_avg_ma),
-                            style = MaterialTheme.typography.labelSmall
+                            style = MaterialTheme.typography.labelSmall,
+                            modifier = Modifier.weight(1f)
                         )
                         Text(
                             stringResource(R.string.col_scr_on),
-                            style = MaterialTheme.typography.labelSmall
+                            style = MaterialTheme.typography.labelSmall,
+                            modifier = Modifier.weight(1f)
                         )
                     }
                     HorizontalDivider()
@@ -243,13 +250,14 @@ fun DrainScreen(modifier: Modifier = Modifier) {
                             modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            MonoText(h.hour)
+                            MonoText(h.hour, modifier = Modifier.weight(1f))
                             MonoText(
                                 "%.1f%%".format(h.drainPercent),
-                                color = severityColor(h.drainPercent, 5f, 15f)
+                                color = severityColor(h.drainPercent, 5f, 15f),
+                                modifier = Modifier.weight(1f)
                             )
-                            MonoText("%.0f".format(h.avgCurrentMa))
-                            MonoText("%.0f%%".format(h.screenOnPercent))
+                            MonoText("%.0f".format(h.avgCurrentMa), modifier = Modifier.weight(1f))
+                            MonoText("%.0f%%".format(h.screenOnPercent), modifier = Modifier.weight(1f))
                         }
                     }
                 }
@@ -327,7 +335,7 @@ private fun CurrentGraph(samples: List<Float>, modifier: Modifier = Modifier) {
         if (samples.size < 2) return@Canvas
         val w = size.width
         val h = size.height
-        val maxVal = samples.maxOrNull()?.let { kotlin.math.abs(it) }?.coerceAtLeast(100f) ?: 100f
+        val maxVal = samples.maxOf { kotlin.math.abs(it) }.coerceAtLeast(100f)
         val minVal = 0f
 
         drawLine(surfaceVariant, Offset(0f, h / 2), Offset(w, h / 2), strokeWidth = 1f)

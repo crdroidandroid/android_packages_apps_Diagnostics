@@ -105,6 +105,8 @@ object DrainTracker {
     var isTracking = false
         private set
 
+    @Volatile private var capacityUah = 0
+
     fun startTracking() {
         isTracking = true
         samples.clear()
@@ -139,6 +141,7 @@ object DrainTracker {
         if (level < 0 || scale <= 0) return
 
         val statusInt = batteryIntent?.getIntExtra(BatteryManager.EXTRA_STATUS, -1) ?: -1
+        val pluggedInt = batteryIntent?.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) ?: 0
         val tempRaw = batteryIntent?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0) ?: 0
         val voltageRaw = batteryIntent?.getIntExtra(BatteryManager.EXTRA_VOLTAGE, 0) ?: 0
         val currentNow = normalizeBatteryCurrentMa(
@@ -148,10 +151,16 @@ object DrainTracker {
             bm?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_AVERAGE) ?: 0
         )
         val screenOn = pm?.isInteractive ?: true
-        val charging = statusInt == BatteryManager.BATTERY_STATUS_CHARGING ||
-            statusInt == BatteryManager.BATTERY_STATUS_FULL
+        val charging = pluggedInt != 0 || statusInt == BatteryManager.BATTERY_STATUS_CHARGING
 
         val levelPercent = if (scale > 0) level * 100 / scale else level
+        val chargeCounter = bm?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CHARGE_COUNTER) ?: 0
+        capacityUah = readBatteryCapacity().takeIf { it > 0 }
+            ?: if (chargeCounter > 0 && levelPercent > 0) {
+                (chargeCounter.toLong() * 100 / levelPercent).toInt()
+            } else {
+                capacityUah
+            }
 
         val sample = DrainSample(
             timestamp = System.currentTimeMillis(),
@@ -180,19 +189,16 @@ object DrainTracker {
         val latest = samples.last()
         val now = latest.timestamp
 
-        val instantDrain = if (currentReadings.size >= 3) {
-            val recent = currentReadings.takeLast(5)
-            val avgMa = recent.average().toFloat()
+        val instantDrain = if (!latest.charging && currentReadings.size >= 3) {
+            val avgMa = currentReadings.takeLast(5).map { abs(it) }.average().toFloat()
             estimateDrainPerHour(avgMa)
         } else {
             0f
         }
 
-        val screenOnSamples = samples.filter { it.screenOn && !it.charging }
-        val screenOffSamples = samples.filter { !it.screenOn && !it.charging }
-
-        val screenOnDrain = computeRateFromSamples(screenOnSamples)
-        val screenOffDrain = computeRateFromSamples(screenOffSamples)
+        val snapshot = samples.toList()
+        val screenOnDrain = computeStateRate(snapshot, screenOn = true)
+        val screenOffDrain = computeStateRate(snapshot, screenOn = false)
 
         return DrainSummary(
             currentLevel = latest.levelPercent,
@@ -305,50 +311,63 @@ object DrainTracker {
     private fun computeWindow(label: String, now: Long, windowMs: Long): DrainWindow {
         val windowSamples = samples.filter { now - it.timestamp <= windowMs }
         if (windowSamples.size < 2) return DrainWindow(label, windowMs, 0f, 0f, 0f, 0f, 0f, 0)
-
-        val first = windowSamples.first()
-        val last = windowSamples.last()
-        val elapsed = (last.timestamp - first.timestamp).toFloat()
-        if (elapsed < 1000) {
-            return DrainWindow(
-                label,
-                windowMs,
-                0f,
-                0f,
-                0f,
-                0f,
-                0f,
-                windowSamples.size
-            )
-        }
-
-        val drainPercent = (first.levelPercent - last.levelPercent).toFloat()
-        val drainPerHour = drainPercent / (elapsed / 3_600_000f)
-        val avgCurrent = windowSamples.map { it.currentMa }.average().toFloat()
-        val avgTemp = windowSamples.map { it.temperatureC }.average().toFloat()
-        val screenOnCount = windowSamples.count { it.screenOn }
-        val screenOnPct = screenOnCount.toFloat() / windowSamples.size * 100f
-
+        val elapsed = windowSamples.last().timestamp - windowSamples.first().timestamp
+        val stats = dischargeStats(windowSamples)
         return DrainWindow(
             label = label,
-            durationMs = elapsed.toLong(),
-            drainPercent = drainPercent.coerceAtLeast(0f),
-            drainPerHour = drainPerHour.coerceAtLeast(0f),
-            avgCurrentMa = avgCurrent,
-            avgTempC = avgTemp,
-            screenOnPercent = screenOnPct,
+            durationMs = elapsed,
+            drainPercent = stats.drop,
+            drainPerHour = stats.ratePerHour(),
+            avgCurrentMa = stats.avgCurrentMa,
+            avgTempC = windowSamples.map { it.temperatureC }.average().toFloat(),
+            screenOnPercent = windowSamples.count { it.screenOn }.toFloat() /
+                windowSamples.size * 100f,
             sampleCount = windowSamples.size
         )
     }
 
-    private fun computeRateFromSamples(filteredSamples: List<DrainSample>): Float {
-        if (filteredSamples.size < 2) return 0f
-        val first = filteredSamples.first()
-        val last = filteredSamples.last()
-        val elapsed = (last.timestamp - first.timestamp).toFloat()
-        if (elapsed < 10_000) return 0f
-        val drain = (first.levelPercent - last.levelPercent).toFloat()
-        return (drain / (elapsed / 3_600_000f)).coerceAtLeast(0f)
+    private class DischargeStats(
+        val durationMs: Long,
+        val drop: Float,
+        val avgCurrentMa: Float,
+        val capacityMah: Float
+    ) {
+        fun ratePerHour(): Float {
+            val hours = durationMs / 3_600_000f
+            if (hours <= 0f) return 0f
+            if (capacityMah > 0f && avgCurrentMa > 0f) return avgCurrentMa / capacityMah * 100f
+            return if (durationMs >= 600_000L) drop / hours else 0f
+        }
+    }
+
+    private fun dischargeStats(
+        list: List<DrainSample>,
+        filter: (DrainSample) -> Boolean = { true }
+    ): DischargeStats {
+        var durationMs = 0L
+        var drop = 0f
+        var mah = 0f
+        var mahMs = 0L
+        for (k in 1 until list.size) {
+            val prev = list[k - 1]
+            val cur = list[k]
+            if (prev.charging || cur.charging || !filter(prev)) continue
+            val dt = (cur.timestamp - prev.timestamp).coerceAtLeast(0L)
+            if (dt == 0L) continue
+            durationMs += dt
+            drop += (prev.levelPercent - cur.levelPercent).coerceAtLeast(0)
+            if (dt <= MAX_MAH_SEGMENT_MS) {
+                mah += abs(prev.currentMa) * (dt / 3_600_000f)
+                mahMs += dt
+            }
+        }
+        val avgCurrent = if (mahMs > 0) mah / (mahMs / 3_600_000f) else 0f
+        return DischargeStats(durationMs, drop, avgCurrent, capacityUah / 1000f)
+    }
+
+    private fun computeStateRate(list: List<DrainSample>, screenOn: Boolean): Float {
+        val stats = dischargeStats(list) { it.screenOn == screenOn }
+        return if (stats.durationMs >= 60_000L) stats.ratePerHour() else 0f
     }
 
     private fun computeHourlyBreakdown(): List<HourlyDrain> {
@@ -356,27 +375,22 @@ object DrainTracker {
         val sdf = SimpleDateFormat("HH:mm", Locale.US)
         val bucketMs = 3_600_000L
         val result = mutableListOf<HourlyDrain>()
-
-        val first = samples.first().timestamp
-        val last = samples.last().timestamp
-        var bucketStart = first
+        val snapshot = samples.toList()
+        val last = snapshot.last().timestamp
+        var bucketStart = snapshot.first().timestamp
 
         while (bucketStart < last) {
             val bucketEnd = bucketStart + bucketMs
-            val bucketSamples = samples.filter { it.timestamp in bucketStart until bucketEnd }
+            val bucketSamples = snapshot.filter { it.timestamp in bucketStart until bucketEnd }
             if (bucketSamples.size >= 2) {
-                val drain = (
-                    bucketSamples.first().levelPercent - bucketSamples.last().levelPercent
-                ).toFloat()
-                val avgCurrent = bucketSamples.map { it.currentMa }.average().toFloat()
-                val screenOnPct = bucketSamples.count { it.screenOn }
-                    .toFloat() / bucketSamples.size * 100f
+                val stats = dischargeStats(bucketSamples)
                 result.add(
                     HourlyDrain(
                         hour = sdf.format(Date(bucketStart)),
-                        drainPercent = drain.coerceAtLeast(0f),
-                        avgCurrentMa = avgCurrent,
-                        screenOnPercent = screenOnPct
+                        drainPercent = stats.drop,
+                        avgCurrentMa = stats.avgCurrentMa,
+                        screenOnPercent = bucketSamples.count { it.screenOn }
+                            .toFloat() / bucketSamples.size * 100f
                     )
                 )
             }
@@ -386,7 +400,7 @@ object DrainTracker {
     }
 
     private fun estimateDrainPerHour(avgMa: Float): Float {
-        val capacityUah = readBatteryCapacity()
+        val capacityUah = capacityUah
         if (capacityUah <= 0) return 0f
         val absMa = abs(avgMa)
         return (absMa / (capacityUah / 1000f)) * 100f
