@@ -16,6 +16,7 @@
 
 package com.axion.diagnostics.data
 
+import android.app.ActivityManager
 import android.content.Context
 import java.io.File
 import java.nio.file.Files
@@ -76,6 +77,7 @@ object AppUsageCollector {
         val uidTicks = readUidCpuTimes()
         val processes = ProcessCollector.collect(200)
         val uidGroups = processes.groupBy { it.uid }
+        val pssByPid = readPssBatch(context, processes.map { it.pid })
 
         val apps = mutableListOf<AppUsage>()
 
@@ -83,7 +85,7 @@ object AppUsageCollector {
             if (uid < 1000 && uid != 0) continue
 
             val totalRss = procs.sumOf { it.rssKb }
-            val totalPss = procs.sumOf { readPss(it.pid) }
+            val totalPss = procs.sumOf { pssByPid[it.pid] ?: readPss(it.pid) }
             val totalThreads = procs.sumOf { it.threads }
 
             val uidTick = uidTicks[uid]
@@ -223,6 +225,19 @@ object AppUsageCollector {
                     }
                 }
             }
+        }
+        return result
+    }
+
+    private fun readPssBatch(context: Context, pids: List<Int>): Map<Int, Long> {
+        if (pids.isEmpty()) return emptyMap()
+        val am = context.getSystemService(ActivityManager::class.java) ?: return emptyMap()
+        val infos = runCatching { am.getProcessMemoryInfo(pids.toIntArray()) }.getOrNull()
+            ?: return emptyMap()
+        val result = mutableMapOf<Int, Long>()
+        pids.forEachIndexed { index, pid ->
+            val pss = infos.getOrNull(index)?.totalPss?.toLong() ?: 0L
+            if (pss > 0) result[pid] = pss
         }
         return result
     }
