@@ -14,7 +14,6 @@
      limitations under the License.
 -->
 <resources>
-    <string name="app_name">AxDiagnóstico</string>
     <string name="action_disable">Desativar</string>
     <string name="action_enable">Ativar diagnóstico</string>
     <string name="disabled_message">O monitoramento está desativado para evitar o consumo de bateria.\nHabilite apenas quando depurar ativamente.</string>

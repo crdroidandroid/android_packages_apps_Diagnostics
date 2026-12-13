@@ -14,7 +14,6 @@
      limitations under the License.
 -->
 <resources>
-    <string name="app_name">Диагностика</string>
     <string name="action_disable">Отключить</string>
     <string name="action_enable">Включить диагностику</string>
     <string name="disabled_message">Мониторинг отключен во избежание разряда батареи.\nВключайте только во время активной отладки.</string>

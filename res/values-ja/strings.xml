@@ -14,7 +14,6 @@
      limitations under the License.
 -->
 <resources>
-    <string name="app_name">AxDiagnostics</string>
     <string name="action_disable">無効</string>
     <string name="action_enable">診断を有効化</string>
     <string name="disabled_message">バッテリーの消耗を防ぐため、監視機能は無効になっています。\nデバッグを実際に行う場合にのみ有効にしてください。</string>

@@ -14,7 +14,7 @@
      limitations under the License.
 -->
 <resources>
-    <string name="app_name">AxDiagnostics</string>
+    <string name="app_name" translatable="false">Diagnostics</string>
 
     <string name="action_disable">Disable</string>
     <string name="action_enable">Enable Diagnostics</string>

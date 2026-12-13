@@ -14,7 +14,6 @@
      limitations under the License.
 -->
 <resources>
-    <string name="app_name">AxDiagnostics</string>
     <string name="action_disable">Вимкнути</string>
     <string name="action_enable">Увімкнути діагностику</string>
     <string name="disabled_message">Моніторинг вимкнено, щоб уникнути швидкого розряджання акумулятора.\nУмикайте його лише під час активного налагодження.</string>
