@@ -428,13 +428,14 @@ fun SparklineChart(
 @Composable
 fun VerticalBarChart(
     entries: List<BarChartEntry>,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    scaleMax: Float? = null
 ) {
     val trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
     Column(modifier = modifier.fillMaxWidth()) {
         Canvas(modifier = Modifier.fillMaxWidth().height(140.dp)) {
             if (entries.isEmpty()) return@Canvas
-            val maxValue = max(1f, entries.maxOf { it.value.safeNumber() })
+            val maxValue = max(1f, max(scaleMax ?: 0f, entries.maxOf { it.value.safeNumber() }))
             val gap = min(10.dp.toPx(), size.width / (entries.size * 3f))
             val barWidth = (size.width - gap * (entries.size - 1)) / entries.size
             entries.forEachIndexed { index, entry ->

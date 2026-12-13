@@ -58,6 +58,7 @@ object ThermalCollector {
                 it.name.removePrefix("thermal_zone").toIntOrNull() ?: 0
             }?.forEach { zoneDir ->
                 val type = readFileText(File(zoneDir, "type"))
+                if (NON_THERMAL_ZONE.containsMatchIn(type.lowercase())) return@forEach
                 val temp = readFileText(File(zoneDir, "temp")).toLongOrNull() ?: 0L
                 // Support both millidegrees (standard, e.g. 43000) and degrees (legacy, e.g. 43)
                 val tempC = if (kotlin.math.abs(temp) > 200L) temp / 1000f else temp.toFloat()
@@ -76,6 +77,7 @@ object ThermalCollector {
                     if (tripIdx > 20) break
                 }
 
+                if (tempC !in MIN_VALID_TEMP_C..MAX_VALID_TEMP_C) return@forEach
                 zones.add(ThermalZone(zoneDir.name, type, tempC, trips))
             }
         }
@@ -98,6 +100,10 @@ object ThermalCollector {
             hottest = maxTemp?.type ?: "none"
         )
     }
+
+    private val NON_THERMAL_ZONE = Regex("ibat|vbat|vph|lmh-dcvs|-lvl\\d|cdev")
+    private const val MIN_VALID_TEMP_C = -30f
+    private const val MAX_VALID_TEMP_C = 150f
 
     private fun readFileText(file: File): String =
         runCatching { file.readText().trim() }.getOrDefault("")

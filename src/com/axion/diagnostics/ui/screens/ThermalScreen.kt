@@ -106,7 +106,8 @@ fun ThermalScreen(modifier: Modifier = Modifier) {
                                 value = zone.temperatureC,
                                 color = severityColor(zone.temperatureC, 45f, 60f)
                             )
-                        }
+                        },
+                        scaleMax = 100f
                     )
                 }
             }
