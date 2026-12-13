@@ -224,7 +224,10 @@ fun MemoryScreen(modifier: Modifier = Modifier) {
                         modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        MonoText("${proc.name} (${proc.pid})")
+                        MonoText(
+                            "${proc.name} (${proc.pid})",
+                            modifier = Modifier.weight(1f).padding(end = 8.dp)
+                        )
                         MonoText(formatKb(proc.rssKb))
                     }
                 }

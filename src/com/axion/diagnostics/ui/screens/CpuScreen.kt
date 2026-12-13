@@ -188,6 +188,7 @@ fun CpuScreen(modifier: Modifier = Modifier) {
                     ) {
                         MonoText(
                             "${proc.name} (${proc.pid})",
+                            modifier = Modifier.weight(1f).padding(end = 8.dp)
                         )
                         MonoText(
                             "%.1f%%".format(proc.cpuPercent),
