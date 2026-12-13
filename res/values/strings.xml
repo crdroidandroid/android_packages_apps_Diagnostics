@@ -77,6 +77,9 @@
     <string name="label_available">Available</string>
     <string name="label_free">Free</string>
     <string name="label_path">Path</string>
+    <string name="diagnostics_label_mount">Mount</string>
+    <string name="diagnostics_label_device_capacity">Device Capacity</string>
+    <string name="diagnostics_storage_read_only">Read-only</string>
     <string name="label_threads">Threads</string>
     <string name="label_samples">Samples</string>
     <string name="label_processes">Processes</string>

@@ -16,8 +16,13 @@
 
 package com.axion.diagnostics.data
 
+import android.app.ActivityThread
+import android.app.usage.StorageStatsManager
 import android.os.Environment
 import android.os.StatFs
+import android.os.storage.StorageManager
+import android.system.Os
+import android.system.OsConstants
 import java.io.File
 
 enum class StorageVolumeRole {
@@ -35,7 +40,8 @@ data class StorageVolumeSnapshot(
     val path: String,
     val totalBytes: Long,
     val freeBytes: Long,
-    val availableBytes: Long
+    val availableBytes: Long,
+    val readOnly: Boolean = false
 ) {
     val usedBytes get() = (totalBytes - availableBytes).coerceAtLeast(0L)
     val usedPercent get() = if (totalBytes > 0) usedBytes.toFloat() / totalBytes * 100f else 0f
@@ -49,9 +55,11 @@ data class StorageVolumeSnapshot(
 data class StorageSnapshot(
     val volumes: List<StorageVolumeSnapshot>,
     val lifetimeEstimation: String? = null,
-    val preEolInfo: String? = null
+    val preEolInfo: String? = null,
+    val deviceCapacityBytes: Long = 0L
 ) {
     val dataVolume get() = volumes.firstOrNull { it.role == StorageVolumeRole.DATA }
+    val deviceCapacityLabel get() = "${deviceCapacityBytes / 1_000_000_000L} GB"
 }
 
 object StorageCollector {
@@ -86,9 +94,20 @@ object StorageCollector {
         return StorageSnapshot(
             volumes = volumes,
             lifetimeEstimation = lifetime,
-            preEolInfo = eol
+            preEolInfo = eol,
+            deviceCapacityBytes = readDeviceCapacity()
         )
     }
+
+    private fun readDeviceCapacity(): Long = runCatching {
+        ActivityThread.currentApplication()
+            ?.getSystemService(StorageStatsManager::class.java)
+            ?.getTotalBytes(StorageManager.UUID_DEFAULT)
+    }.getOrNull() ?: 0L
+
+    private fun isReadOnly(path: String): Boolean = runCatching {
+        (Os.statvfs(path).f_flag and OsConstants.ST_RDONLY.toLong()) != 0L
+    }.getOrDefault(false)
 
     private fun readVolume(role: StorageVolumeRole, file: File): StorageVolumeSnapshot? {
         if (!file.exists()) return null
@@ -101,7 +120,8 @@ object StorageCollector {
                 path = file.absolutePath,
                 totalBytes = totalBytes,
                 freeBytes = stat.freeBytes,
-                availableBytes = stat.availableBytes
+                availableBytes = stat.availableBytes,
+                readOnly = isReadOnly(file.absolutePath)
             )
         }.getOrNull()
     }

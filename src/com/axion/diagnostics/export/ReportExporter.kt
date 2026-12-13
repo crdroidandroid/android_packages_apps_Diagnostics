@@ -333,7 +333,18 @@ object ReportExporter {
     private fun appendStorageInfo(sb: StringBuilder) {
         sb.appendLine("== STORAGE ==")
         val storage = StorageCollector.collect()
+        if (storage.deviceCapacityBytes > 0) {
+            sb.appendLine("Device capacity: ${storage.deviceCapacityLabel}")
+        }
         storage.volumes.forEach { volume ->
+            if (volume.readOnly) {
+                sb.appendLine("%-10s %8s read-only [%s]".format(
+                    storageRoleName(volume.role),
+                    formatBytes(volume.totalBytes),
+                    volume.path
+                ))
+                return@forEach
+            }
             sb.appendLine("%-10s %8s used / %8s total (%5.1f%% used) %8s available [%s]".format(
                 storageRoleName(volume.role),
                 formatBytes(volume.usedBytes),

@@ -78,6 +78,18 @@ fun StorageScreen(modifier: Modifier = Modifier) {
                 StatCard(stringResource(R.string.more_storage)) {
                     s.volumes.forEach { volume ->
                         SectionHeader(stringResource(storageLabelRes(volume.role)))
+                        if (volume.readOnly) {
+                            StatRow(
+                                stringResource(R.string.diagnostics_label_mount),
+                                stringResource(R.string.diagnostics_storage_read_only)
+                            )
+                            StatRow(
+                                stringResource(R.string.label_total),
+                                formatBytes(volume.totalBytes)
+                            )
+                            StatRow(stringResource(R.string.label_path), volume.path)
+                            return@forEach
+                        }
                         val segments = listOf(
                             ProgressSegment(
                                 label = stringResource(R.string.label_used),
@@ -95,14 +107,14 @@ fun StorageScreen(modifier: Modifier = Modifier) {
                             totalPercent = volume.usedPercent
                         )
                         SegmentLegend(segments)
-                        StatRow(
-                            stringResource(R.string.label_used),
-                            stringResource(
-                                R.string.storage_usage_detail,
-                                volume.usedPercent,
-                                formatBytes(volume.availableBytes)
+                        if (volume.role == StorageVolumeRole.DATA &&
+                            s.deviceCapacityBytes > volume.totalBytes
+                        ) {
+                            StatRow(
+                                stringResource(R.string.diagnostics_label_device_capacity),
+                                s.deviceCapacityLabel
                             )
-                        )
+                        }
                         StatRow(
                             stringResource(R.string.label_total),
                             formatBytes(volume.totalBytes)
