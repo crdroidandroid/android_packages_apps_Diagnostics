@@ -264,7 +264,7 @@
     <string name="regress_title">Regression Tracker</string>
     <string name="regress_alerts">Alerts</string>
     <string name="regress_tracked">Tracked Processes</string>
-    <string name="regress_intro_body" formatted="false">Monitors all processes over time and flags:\n  - CPU spikes (&gt;40% sudden jump)\n  - Sustained CPU (&gt;15% for 10+ samples)\n  - Memory leaks (steady RSS growth &gt;20%)\n  - Memory spikes (+50MB sudden jump)\n  - Thread growth (+10 threads)\n\nTap Start to begin recording. Let it run for\na few minutes while reproducing the issue.</string>
+    <string name="regress_intro_body" formatted="false">Monitors all processes over time and flags:\n  - CPU spikes (&gt;40% sudden jump)\n  - Sustained CPU (&gt;15% for 10+ samples)\n  - Memory leaks (steady RSS growth &gt;20%)\n  - Memory spikes (+50MB sudden jump)\n  - Thread growth (+10 threads)\n\nTap Start to begin recording. Let it run for a few minutes while reproducing the issue.</string>
     <string name="label_current_cpu">Current CPU</string>
     <string name="label_avg_cpu">Average CPU</string>
     <string name="label_peak_cpu">Peak CPU</string>
