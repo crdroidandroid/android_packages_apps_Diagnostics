@@ -385,15 +385,15 @@ fun SegmentLegend(
 fun SparklineChart(
     values: List<Float>,
     modifier: Modifier = Modifier,
-    color: Color = MaterialTheme.colorScheme.primary
+    color: Color = MaterialTheme.colorScheme.primary,
+    scale: ClosedFloatingPointRange<Float> = 0f..100f
 ) {
     val trackColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
     Canvas(modifier = modifier.fillMaxWidth().height(72.dp)) {
         if (values.isEmpty()) return@Canvas
-        val safeValues = values.map { it.safeNumber() }
-        val minValue = safeValues.minOrNull() ?: 0f
-        val maxValue = safeValues.maxOrNull() ?: 0f
-        val range = max(1f, maxValue - minValue)
+        val minValue = scale.start
+        val safeValues = values.map { it.safeNumber().coerceIn(minValue, scale.endInclusive) }
+        val range = max(1f, scale.endInclusive - minValue)
         val centerY = size.height * 0.5f
         drawLine(
             color = trackColor,
