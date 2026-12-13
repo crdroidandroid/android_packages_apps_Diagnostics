@@ -217,8 +217,8 @@ object AppUsageCollector {
                     if (times.size >= 2) {
                         result[uid] = UidCpuTicks(
                             uid = uid,
-                            userTimeJiffies = (times[0].toLongOrNull() ?: 0L) / 10_000_000,
-                            systemTimeJiffies = (times[1].toLongOrNull() ?: 0L) / 10_000_000
+                            userTimeJiffies = (times[0].toLongOrNull() ?: 0L) / 10_000,
+                            systemTimeJiffies = (times[1].toLongOrNull() ?: 0L) / 10_000
                         )
                     }
                 }
