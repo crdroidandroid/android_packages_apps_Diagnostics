@@ -252,7 +252,7 @@
     <string name="leak_growing">Growing Processes (not yet flagged)</string>
     <string name="leak_stable">Stable / Shrinking</string>
     <string name="leak_rss_over_time">RSS Over Time</string>
-    <string name="leak_how_to_use_body" formatted="false">Tap Start to begin monitoring all process memory.\n\nThe detector tracks RSS for every process and flags:\n  - Monotonic growth (RSS only goes up)\n  - Growth rate (KB/min)\n  - Linear correlation (how steady the growth is)\n  - Absolute growth amount\n\nConfidence levels:\n  CERTAIN — strong monotonic growth + high correlation\n  HIGH — consistent growth pattern\n  MEDIUM — noticeable growth with some noise\n  LOW — some growth but inconclusive\n\nRun for 5-10 minutes for meaningful results.\nLonger = more accurate leak detection.</string>
+    <string name="leak_how_to_use_body" formatted="false">Tap Start to begin monitoring app process memory.\n\nThe detector tracks RSS for every running app process and flags:\n  - Monotonic growth (RSS only goes up)\n  - Growth rate (KB/min)\n  - Linear correlation (how steady the growth is)\n  - Absolute growth amount\n\nConfidence levels:\n  CERTAIN — strong monotonic growth + high correlation\n  HIGH — consistent growth pattern\n  MEDIUM — noticeable growth with some noise\n  LOW — some growth but inconclusive\n\nAndroid refreshes other apps\' memory readings at most every 5 minutes, so run for 30 minutes or more for meaningful results.\nLonger = more accurate leak detection.</string>
     <string name="label_start_rss">Start RSS</string>
     <string name="label_current_rss">Current RSS</string>
     <string name="label_peak_rss">Peak RSS</string>

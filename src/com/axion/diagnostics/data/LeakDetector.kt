@@ -112,7 +112,10 @@ object LeakDetector {
             }
 
             val samples = processMemory.computeIfAbsent(pid) { CopyOnWriteArrayList() }
-            samples.add(sample)
+            val previous = samples.lastOrNull()
+            val unchanged = status == null && previous != null &&
+                previous.rssKb == sample.rssKb && previous.pssKb == sample.pssKb
+            if (!unchanged) samples.add(sample)
             if (samples.size > MAX_SAMPLES) samples.removeAt(0)
 
             if (!processNames.containsKey(pid)) {
