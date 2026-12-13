@@ -46,6 +46,7 @@ data class BatterySnapshot(
     val isPlugged get() = plugged != "Unplugged"
     val isCharging get() = status == "Charging"
     val currentSign get() = when {
+        currentNowMa == 0 -> ""
         isCharging -> "+"
         isPlugged -> ""
         else -> "-"

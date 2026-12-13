@@ -49,6 +49,8 @@ data class HealthReport(
 
 object HealthAnalyzer {
 
+    private val CORE_PROCESSES = setOf("system", "com.android.systemui")
+
     fun analyze(context: Context): HealthReport {
         val insights = mutableListOf<HealthInsight>()
 
@@ -484,7 +486,7 @@ object HealthAnalyzer {
             )
         }
 
-        val memHogs = processes.filter { it.rssKb > 500_000 }
+        val memHogs = processes.filter { it.rssKb > 500_000 && it.name !in CORE_PROCESSES }
         memHogs.forEach { proc ->
             insights.add(
                 HealthInsight(

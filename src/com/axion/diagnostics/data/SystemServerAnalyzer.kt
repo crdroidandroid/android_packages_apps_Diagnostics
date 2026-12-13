@@ -141,8 +141,9 @@ object SystemServerAnalyzer {
             }
             .sortedByDescending { it.cpuPercent }
 
-        val rssKb = readProcRss(ssPid)
-        val pssKb = readProcPss(ssPid)
+        val memInfo = ProcessCollector.processMemoryInfo(listOf(ssPid))?.firstOrNull()
+        val rssKb = memInfo?.totalRss?.toLong()?.takeIf { it > 0 } ?: readProcRss(ssPid)
+        val pssKb = memInfo?.totalPss?.toLong()?.takeIf { it > 0 } ?: readProcPss(ssPid)
         val totalCpu = threadInfos.sumOf { it.cpuPercent.toDouble() }.toFloat()
 
         val binderStats = readBinderStats(ssPid)
