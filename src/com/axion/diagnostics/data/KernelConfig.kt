@@ -43,18 +43,17 @@ object KernelConfig {
     private const val CONFIG_PATH = "/system_ext/etc/ax_kernel_manager.xml"
 
     val cpuClusters: List<CpuClusterConfig> by lazy {
-        parseCpuClusters()
+        parseCpuClusters().ifEmpty { detectCpuClusters() }
     }
 
     val gpuConfig: GpuConfig by lazy {
-        parseGpuConfig()
+        parseGpuConfig().takeIf { it.currentNode != null } ?: detectGpuConfig()
     }
 
     fun scaleFreqToMhz(raw: Long): Int {
         return when {
-            raw > 1_000_000_000L -> (raw / 1_000_000_000L).toInt()
-            raw > 1_000_000L -> (raw / 1_000_000L).toInt()
-            raw > 1_000L -> (raw / 1_000L).toInt()
+            raw >= 10_000_000L -> (raw / 1_000_000L).toInt()
+            raw >= 10_000L -> (raw / 1_000L).toInt()
             else -> raw.toInt()
         }
     }
@@ -135,4 +134,59 @@ object KernelConfig {
         }
         return GpuConfig(node, currentNode, usageNode, multiplier, values)
     }
+
+    private fun detectCpuClusters(): List<CpuClusterConfig> {
+        val policies = File("/sys/devices/system/cpu/cpufreq").listFiles { f ->
+            f.isDirectory && f.name.startsWith("policy")
+        } ?: return emptyList()
+        return policies
+            .sortedBy { it.name.removePrefix("policy").toIntOrNull() ?: Int.MAX_VALUE }
+            .map { dir ->
+                CpuClusterConfig(
+                    id = dir.name,
+                    group = dir.name,
+                    minNode = File(dir, "scaling_min_freq").path,
+                    maxNode = File(dir, "scaling_max_freq").path,
+                    availablePath = File(dir, "scaling_available_frequencies").path,
+                    governorNode = File(dir, "scaling_governor").path,
+                    governorAvailablePath = File(dir, "scaling_available_governors").path
+                )
+            }
+    }
+
+    private fun detectGpuConfig(): GpuConfig {
+        val kgsl = File("/sys/class/kgsl/kgsl-3d0")
+        if (kgsl.isDirectory) {
+            val devfreq = File(kgsl, "devfreq")
+            val current = listOf(File(kgsl, "gpuclk"), File(devfreq, "cur_freq")).firstOrNull { it.exists() }
+            if (current != null) {
+                val usage = File(kgsl, "gpu_busy_percentage").takeIf { it.exists() }
+                val values = readFrequencies(File(kgsl, "gpu_available_frequencies"))
+                    .ifEmpty { readFrequencies(File(devfreq, "available_frequencies")) }
+                return GpuConfig(devfreq.path, current.path, usage?.path, 1L, values)
+            }
+        }
+        val devfreq = File("/sys/class/devfreq").listFiles()?.firstOrNull { dir ->
+            val name = dir.name.lowercase()
+            (name.contains("gpu") || name.contains("mali") || name.contains("kgsl")) &&
+                File(dir, "cur_freq").exists()
+        }
+        if (devfreq != null) {
+            val usage = listOf("/sys/kernel/gpu/gpu_busy", File(devfreq, "utilization").path)
+                .firstOrNull { File(it).exists() }
+            val values = readFrequencies(File(devfreq, "available_frequencies"))
+            return GpuConfig(devfreq.path, File(devfreq, "cur_freq").path, usage, 1L, values)
+        }
+        return GpuConfig(null, null, null, 1L, emptyList())
+    }
+
+    private fun readFrequencies(file: File): List<Int> =
+        runCatching {
+            file.readText().trim().split("\\s+".toRegex())
+                .mapNotNull { it.toLongOrNull() }
+                .map { scaleFreqToMhz(it) }
+                .filter { it > 0 }
+                .distinct()
+                .sorted()
+        }.getOrDefault(emptyList())
 }
