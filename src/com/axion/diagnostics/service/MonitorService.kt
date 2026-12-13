@@ -94,7 +94,7 @@ class MonitorService : Service() {
         )
         Log.i(TAG, "Foreground started, registering event monitor")
 
-        if (!DrainTracker.isTracking) DrainTracker.startTracking()
+        if (!DrainTracker.isTracking) DrainTracker.startTracking(poll = false)
         registerMonitorReceiver()
         registerThermalListener()
         scheduleNotificationRefresh()

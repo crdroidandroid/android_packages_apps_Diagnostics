@@ -16,6 +16,7 @@
 
 package com.axion.diagnostics.data
 
+import android.app.ActivityThread
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
@@ -27,6 +28,13 @@ import java.util.Date
 import java.util.Locale
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.math.abs
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 
 data class DrainSample(
     val timestamp: Long,
@@ -107,14 +115,35 @@ object DrainTracker {
 
     @Volatile private var capacityUah = 0
 
-    fun startTracking() {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private var samplerJob: Job? = null
+    private const val SAMPLE_INTERVAL_MS = 5_000L
+
+    @Synchronized
+    fun startTracking(poll: Boolean = true) {
         isTracking = true
         samples.clear()
         currentReadings.clear()
+        samplerJob?.cancel()
+        samplerJob = if (poll) {
+            scope.launch {
+                while (isActive && isTracking) {
+                    ActivityThread.currentApplication()?.let { app ->
+                        runCatching { recordSample(app) }
+                    }
+                    delay(SAMPLE_INTERVAL_MS)
+                }
+            }
+        } else {
+            null
+        }
     }
 
+    @Synchronized
     fun stopTracking() {
         isTracking = false
+        samplerJob?.cancel()
+        samplerJob = null
     }
 
     fun recordSample(context: Context) {

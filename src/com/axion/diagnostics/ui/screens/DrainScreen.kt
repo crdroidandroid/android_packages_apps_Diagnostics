@@ -76,8 +76,7 @@ fun DrainScreen(modifier: Modifier = Modifier) {
     LaunchedActiveEffect(isTracking) {
         if (!isTracking) return@LaunchedActiveEffect
         while (isTracking) {
-            withContext(Dispatchers.IO) { DrainTracker.recordSample(context) }
-            summary = DrainTracker.getSummary()
+            summary = withContext(Dispatchers.IO) { DrainTracker.getSummary() }
             delay(5000)
         }
     }
