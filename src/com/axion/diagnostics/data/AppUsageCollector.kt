@@ -243,21 +243,21 @@ object AppUsageCollector {
             uid == 1046 -> Pair("android.cameraserver", "Camera Server")
             uid == 1047 -> Pair("android.incidentd", "Incident Daemon")
             uid == 2000 -> Pair("adb.shell", "ADB Shell")
-            uid in 10000..19999 -> {
+            else -> {
                 val pm = context.packageManager
-                val pkgs = pm.getPackagesForUid(uid)
-                if (!pkgs.isNullOrEmpty()) {
-                    val pkg = pkgs[0]
+                val pkg = runCatching { pm.getPackagesForUid(uid) }.getOrNull()?.firstOrNull()
+                if (pkg != null) {
                     val appLabel = runCatching {
                         val ai = pm.getApplicationInfo(pkg, 0)
                         pm.getApplicationLabel(ai).toString()
                     }.getOrDefault(pkg)
                     Pair(pkg, appLabel)
                 } else {
-                    Pair("uid:$uid", "UID $uid")
+                    val name = runCatching { pm.getNameForUid(uid) }.getOrNull()
+                        ?.substringBefore(':')
+                    if (name.isNullOrEmpty()) Pair("uid:$uid", "UID $uid") else Pair(name, name)
                 }
             }
-            else -> Pair("uid:$uid", "UID $uid")
         }
 
         packageCache[uid] = result

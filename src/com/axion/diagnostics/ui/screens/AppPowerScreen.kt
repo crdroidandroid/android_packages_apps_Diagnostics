@@ -81,11 +81,11 @@ fun AppPowerScreen(modifier: Modifier = Modifier) {
         val activeApps = apps.filter { it.cpuPercent > 0.1f || it.rssKb > 10_000 }
 
         val totalCpu = apps.sumOf { it.cpuPercent.toDouble() }.toFloat()
-        val totalRss = apps.sumOf { it.rssKb }
+        val totalMem = apps.sumOf { if (it.pssKb > 0) it.pssKb else it.rssKb }
 
         StatCard(stringResource(R.string.apps_system_wide)) {
             StatRow(stringResource(R.string.label_cpu), "%.1f%%".format(totalCpu))
-            StatRow(stringResource(R.string.label_memory), formatKb(totalRss))
+            StatRow(stringResource(R.string.label_memory), formatKb(totalMem))
             StatRow(stringResource(R.string.label_apps_tracked), "${apps.size}")
         }
 
@@ -199,7 +199,10 @@ private fun AppSummaryRow(app: AppUsage, expandedUid: Int, onToggle: (Int) -> Un
         TypeBadge(app.primaryType)
         MonoText("%.1f%%".format(app.cpuPercent), color = severityColor(app.cpuPercent, 10f, 30f))
         MonoText(formatKb(app.rssKb), modifier = Modifier.padding(start = 6.dp))
-        MonoText("${app.threadCount}T", modifier = Modifier.padding(start = 6.dp))
+        MonoText(
+            if (app.threadCount > 0) "${app.threadCount}T" else "–",
+            modifier = Modifier.padding(start = 6.dp)
+        )
     }
 }
 
@@ -250,7 +253,9 @@ private fun AppFullDetail(app: AppUsage) {
             StatRow(stringResource(R.string.col_rss), formatKb(app.rssKb))
             if (app.pssKb > 0) StatRow(stringResource(R.string.label_pss), formatKb(app.pssKb))
             StatRow(stringResource(R.string.label_processes), "${app.processCount}")
-            StatRow(stringResource(R.string.label_threads), "${app.threadCount}")
+            if (app.threadCount > 0) {
+                StatRow(stringResource(R.string.label_threads), "${app.threadCount}")
+            }
             StatRow(
                 stringResource(R.string.label_cpu_trend),
                 "%+.1f%%".format(app.cpuTrend),
@@ -284,7 +289,10 @@ private fun AppFullDetail(app: AppUsage) {
                                 formatKb(proc.rssKb),
                                 modifier = Modifier.padding(start = 4.dp)
                             )
-                            MonoText("${proc.threads}T", modifier = Modifier.padding(start = 4.dp))
+                            MonoText(
+                                if (proc.threads > 0) "${proc.threads}T" else "–",
+                                modifier = Modifier.padding(start = 4.dp)
+                            )
                         }
                     }
                     HorizontalDivider(modifier = Modifier.padding(start = 16.dp))
