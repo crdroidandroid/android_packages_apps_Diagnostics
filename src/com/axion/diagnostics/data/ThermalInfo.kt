@@ -59,7 +59,8 @@ object ThermalCollector {
             }?.forEach { zoneDir ->
                 val type = readFileText(File(zoneDir, "type"))
                 if (NON_THERMAL_ZONE.containsMatchIn(type.lowercase())) return@forEach
-                val temp = readFileText(File(zoneDir, "temp")).toLongOrNull() ?: 0L
+                if (readFileText(File(zoneDir, "mode")) == "disabled") return@forEach
+                val temp = readFileText(File(zoneDir, "temp")).toLongOrNull() ?: return@forEach
                 // Support both millidegrees (standard, e.g. 43000) and degrees (legacy, e.g. 43)
                 val tempC = if (kotlin.math.abs(temp) > 200L) temp / 1000f else temp.toFloat()
 
@@ -101,7 +102,7 @@ object ThermalCollector {
         )
     }
 
-    private val NON_THERMAL_ZONE = Regex("ibat|vbat|vph|lmh-dcvs|-lvl\\d|cdev")
+    private val NON_THERMAL_ZONE = Regex("ibat|vbat|vph|socd|bcl|lmh-dcvs|-lvl\\d|cdev")
     private const val MIN_VALID_TEMP_C = -30f
     private const val MAX_VALID_TEMP_C = 150f
 
