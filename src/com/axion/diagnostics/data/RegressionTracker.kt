@@ -23,6 +23,13 @@ import java.util.Date
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 
 data class ProcessSample(
     val timestamp: Long,
@@ -114,14 +121,29 @@ object RegressionTracker {
     @Volatile var sampleCount = 0
         private set
 
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private var samplerJob: Job? = null
+    private const val SAMPLE_INTERVAL_MS = 2_000L
+
+    @Synchronized
     fun startTracking() {
         isTracking = true
         trackingStartTime = System.currentTimeMillis()
         sampleCount = 0
+        samplerJob?.cancel()
+        samplerJob = scope.launch {
+            while (isActive && isTracking) {
+                runCatching { recordSample(ProcessCollector.collect(50)) }
+                delay(SAMPLE_INTERVAL_MS)
+            }
+        }
     }
 
+    @Synchronized
     fun stopTracking() {
         isTracking = false
+        samplerJob?.cancel()
+        samplerJob = null
     }
 
     fun clearHistory() {

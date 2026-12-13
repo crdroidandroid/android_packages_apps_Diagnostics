@@ -22,6 +22,13 @@ import java.util.Date
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 
 data class MemorySample(
     val timestamp: Long,
@@ -64,16 +71,31 @@ object LeakDetector {
     @Volatile var trackingStartTime = 0L
         private set
 
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private var samplerJob: Job? = null
+    private const val SAMPLE_INTERVAL_MS = 5_000L
+
+    @Synchronized
     fun startTracking() {
         isTracking = true
         trackingStartTime = System.currentTimeMillis()
         processMemory.clear()
         processNames.clear()
         processUids.clear()
+        samplerJob?.cancel()
+        samplerJob = scope.launch {
+            while (isActive && isTracking) {
+                runCatching { recordSamples() }
+                delay(SAMPLE_INTERVAL_MS)
+            }
+        }
     }
 
+    @Synchronized
     fun stopTracking() {
         isTracking = false
+        samplerJob?.cancel()
+        samplerJob = null
     }
 
     fun recordSamples() {

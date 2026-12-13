@@ -82,8 +82,7 @@ fun LeakScreen(modifier: Modifier = Modifier) {
     LaunchedActiveEffect(isTracking) {
         if (!isTracking) return@LaunchedActiveEffect
         while (isTracking) {
-            withContext(Dispatchers.IO) { LeakDetector.recordSamples() }
-            candidates = LeakDetector.getLeakCandidates()
+            candidates = withContext(Dispatchers.IO) { LeakDetector.getLeakCandidates() }
             elapsed = System.currentTimeMillis() - LeakDetector.trackingStartTime
             delay(5000)
         }

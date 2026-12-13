@@ -55,7 +55,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.axion.diagnostics.R
-import com.axion.diagnostics.data.ProcessCollector
 import com.axion.diagnostics.data.ProcessHistory
 import com.axion.diagnostics.data.RegressionAlert
 import com.axion.diagnostics.data.RegressionTracker
@@ -88,8 +87,6 @@ fun RegressionScreen(modifier: Modifier = Modifier) {
     LaunchedActiveEffect(isTracking) {
         if (!isTracking) return@LaunchedActiveEffect
         while (isTracking) {
-            val procs = withContext(Dispatchers.IO) { ProcessCollector.collect(50) }
-            RegressionTracker.recordSample(procs)
             sampleCount = RegressionTracker.sampleCount
             elapsedMs = System.currentTimeMillis() - RegressionTracker.trackingStartTime
 
@@ -407,7 +404,7 @@ private fun ProcessDetailCard(history: ProcessHistory) {
                 }
             )
 
-            if (history.samples.isNotEmpty()) {
+            if (history.samples.isNotEmpty() && history.samples.last().threads > 0) {
                 HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
                 StatRow(
                     stringResource(R.string.label_threads_current),
