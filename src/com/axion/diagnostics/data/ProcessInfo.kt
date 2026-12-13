@@ -16,6 +16,8 @@
 
 package com.axion.diagnostics.data
 
+import android.app.ActivityManager
+import android.app.ActivityThread
 import java.io.File
 
 data class ProcessSnapshot(
@@ -34,6 +36,7 @@ object ProcessCollector {
     private val clkTck = 100L
     private val lock = Any()
     private var previousTicks = mutableMapOf<Int, Pair<Long, Long>>()
+    private var previousUidTicks = mutableMapOf<Int, Long>()
     @Volatile
     private var previousSystemTotal: Long = 0L
 
@@ -93,10 +96,76 @@ object ProcessCollector {
             )
         }
 
+        processes.addAll(collectAppProcesses(processes, systemDelta))
+
         previousSystemTotal = systemTotal
         previousTicks.keys.retainAll(processes.map { it.pid }.toSet())
 
         return processes.sortedByDescending { it.cpuPercent }
+    }
+
+    private fun collectAppProcesses(
+        known: List<ProcessSnapshot>,
+        systemDelta: Long
+    ): List<ProcessSnapshot> {
+        val am = runCatching {
+            ActivityThread.currentApplication()?.getSystemService(ActivityManager::class.java)
+        }.getOrNull() ?: return emptyList()
+        val knownPids = known.map { it.pid }.toSet()
+        val infos = runCatching { am.runningAppProcesses }.getOrNull().orEmpty()
+            .filter { it.pid > 0 && it.pid !in knownPids }
+        if (infos.isEmpty()) return emptyList()
+
+        val memInfos = runCatching {
+            am.getProcessMemoryInfo(infos.map { it.pid }.toIntArray())
+        }.getOrNull()
+
+        val uidTicks = readUidCpuTicks()
+        val knownCpuByUid = known.groupBy { it.uid }.mapValues { (_, list) -> list.sumOf { it.cpuPercent.toDouble() }.toFloat() }
+        val uidCpu = mutableMapOf<Int, Float>()
+        for (uid in infos.map { it.uid }.toSet()) {
+            val ticks = uidTicks[uid] ?: continue
+            val prev = previousUidTicks[uid]
+            if (prev != null && systemDelta > 0) {
+                val pct = (ticks - prev).toFloat() / systemDelta * 100f - (knownCpuByUid[uid] ?: 0f)
+                uidCpu[uid] = pct.coerceIn(0f, 800f)
+            }
+        }
+        previousUidTicks = uidTicks.toMutableMap()
+
+        val mainPidByUid = infos.groupBy { it.uid }.mapValues { (_, list) ->
+            (list.firstOrNull { !it.processName.contains(':') } ?: list.first()).pid
+        }
+
+        return infos.mapIndexed { index, info ->
+            val rssKb = memInfos?.getOrNull(index)?.totalRss?.toLong() ?: 0L
+            ProcessSnapshot(
+                pid = info.pid,
+                name = info.processName,
+                state = "S",
+                cpuPercent = if (mainPidByUid[info.uid] == info.pid) uidCpu[info.uid] ?: 0f else 0f,
+                rssKb = rssKb,
+                threads = 0,
+                uid = info.uid,
+                oomAdj = 0
+            )
+        }
+    }
+
+    private fun readUidCpuTicks(): Map<Int, Long> {
+        val result = mutableMapOf<Int, Long>()
+        runCatching {
+            File("/proc/uid_cputime/show_uid_stat").forEachLine { line ->
+                val parts = line.split(":")
+                if (parts.size != 2) return@forEachLine
+                val uid = parts[0].trim().toIntOrNull() ?: return@forEachLine
+                val times = parts[1].trim().split("\\s+".toRegex())
+                val userUs = times.getOrNull(0)?.toLongOrNull() ?: 0L
+                val sysUs = times.getOrNull(1)?.toLongOrNull() ?: 0L
+                result[uid] = (userUs + sysUs) / (1_000_000L / clkTck)
+            }
+        }
+        return result
     }
 
     private data class ProcStat(
