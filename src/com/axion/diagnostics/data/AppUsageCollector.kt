@@ -19,8 +19,6 @@ package com.axion.diagnostics.data
 import android.app.ActivityManager
 import android.content.Context
 import java.io.File
-import java.nio.file.Files
-import java.nio.file.Paths
 import java.util.concurrent.ConcurrentHashMap
 
 enum class ProcessType { JAVA, NATIVE, SYSTEM, UNKNOWN }
@@ -85,12 +83,13 @@ object AppUsageCollector {
             if (uid < 1000 && uid != 0) continue
 
             val totalRss = procs.sumOf { it.rssKb }
-            val totalPss = procs.sumOf { pssByPid[it.pid] ?: readPss(it.pid) }
+            val ownUid = uid == android.os.Process.myUid()
+            val totalPss = procs.sumOf { pssByPid[it.pid] ?: if (ownUid) readPss(it.pid) else 0L }
             val totalThreads = procs.sumOf { it.threads }
 
             val uidTick = uidTicks[uid]
             val currentTotalTicks = uidTick?.totalJiffies
-                ?: procs.sumOf { readProcTotalTicks(it.pid) }
+                ?: if (ownUid) procs.sumOf { readProcTotalTicks(it.pid) } else 0L
 
             val prevTicks = previousUidTicks[uid] ?: 0L
             val cpuPercent = if (systemDelta > 0 && prevTicks > 0) {
@@ -116,7 +115,6 @@ object AppUsageCollector {
             val (pkgName, label) = resolveUid(context, uid)
 
             val appProcesses = procs.map { proc ->
-                val procType = detectProcessType(proc.pid, proc.name)
                 AppProcess(
                     pid = proc.pid,
                     name = proc.name,
@@ -125,7 +123,7 @@ object AppUsageCollector {
                     threads = proc.threads,
                     state = proc.state,
                     oomAdj = proc.oomAdj,
-                    type = procType
+                    type = ProcessType.JAVA
                 )
             }.sortedByDescending { it.cpuPercent }
 
@@ -163,47 +161,6 @@ object AppUsageCollector {
         previousUidTicks.keys.retainAll(activeUids)
 
         apps.sortedByDescending { it.cpuPercent }
-    }
-
-    private fun detectProcessType(pid: Int, name: String): ProcessType {
-        val exeLink = runCatching {
-            Files.readSymbolicLink(Paths.get("/proc/$pid/exe")).toString()
-        }.getOrNull()
-        if (exeLink != null && exeLink.contains("app_process")) return ProcessType.JAVA
-
-        val cmdline = runCatching {
-            File("/proc/$pid/cmdline").readBytes()
-                .toString(Charsets.UTF_8)
-                .split('\u0000')
-                .firstOrNull()
-                ?.trim() ?: ""
-        }.getOrDefault("")
-
-        if (cmdline.contains("app_process") || cmdline.startsWith("com.") ||
-            cmdline.startsWith("org.") || cmdline == "system_server"
-        ) {
-            return ProcessType.JAVA
-        }
-
-        val maps = runCatching {
-            File("/proc/$pid/maps").readLines().take(50)
-        }.getOrDefault(emptyList())
-        if (maps.any { it.contains("libart.so") || it.contains("libandroid_runtime.so") }) {
-            return ProcessType.JAVA
-        }
-
-        val systemNativeProcs = setOf(
-            "surfaceflinger", "audioserver", "cameraserver", "mediaserver",
-            "installd", "vold", "netd", "lmkd", "logd", "servicemanager",
-            "hwservicemanager", "init", "zygote", "zygote64",
-            "gpuservice", "storaged", "tombstoned", "traced",
-            "adbd", "debuggerd", "healthd", "ueventd"
-        )
-        if (name in systemNativeProcs) return ProcessType.SYSTEM
-
-        if (cmdline.startsWith("/") || cmdline.startsWith("[")) return ProcessType.NATIVE
-
-        return ProcessType.UNKNOWN
     }
 
     private fun readUidCpuTimes(): Map<Int, UidCpuTicks> {

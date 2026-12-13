@@ -67,6 +67,9 @@ object ProcessCollector {
         return runCatching { am.getProcessMemoryInfo(pids.toIntArray()) }.getOrNull()
     }
 
+    internal fun isReadable(info: ActivityManager.RunningAppProcessInfo): Boolean =
+        info.uid == android.os.Process.myUid() && info.processName != "system"
+
     private fun activityManager(): ActivityManager? = runCatching {
         ActivityThread.currentApplication()?.getSystemService(ActivityManager::class.java)
     }.getOrNull()
@@ -82,7 +85,7 @@ object ProcessCollector {
 
         infos.forEachIndexed { index, info ->
             val pidDir = File("/proc/${info.pid}")
-            val stat = readProcStat(pidDir)
+            val stat = if (isReadable(info)) readProcStat(pidDir) else null
             if (stat == null) {
                 unreadable.add(info to (memInfos?.getOrNull(index)?.totalRss?.toLong() ?: 0L))
                 return@forEachIndexed

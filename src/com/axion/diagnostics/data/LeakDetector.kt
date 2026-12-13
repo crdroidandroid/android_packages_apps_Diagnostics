@@ -85,7 +85,11 @@ object LeakDetector {
         infos.forEachIndexed { index, info ->
             val pid = info.pid
             val mem = memInfos?.getOrNull(index)
-            val status = readStatus(File("/proc/$pid"))?.takeIf { it.rssKb > 0 }
+            val status = if (ProcessCollector.isReadable(info)) {
+                readStatus(File("/proc/$pid"))?.takeIf { it.rssKb > 0 }
+            } else {
+                null
+            }
             val sample = if (status != null) {
                 MemorySample(
                     timestamp = now,
