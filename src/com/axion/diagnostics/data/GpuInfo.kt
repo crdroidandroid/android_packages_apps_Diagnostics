@@ -16,8 +16,6 @@
 
 package com.axion.diagnostics.data
 
-import com.android.internal.kernel.AxKernelControl
-import com.android.internal.kernel.AxKernelManager
 import java.io.File
 
 data class GpuSnapshot(
@@ -32,36 +30,7 @@ data class GpuSnapshot(
 
 object GpuCollector {
 
-    fun collect(): GpuSnapshot =
-        collectFromKernelManager() ?: collectFromKernelConfig()
-
-    private fun collectFromKernelManager(): GpuSnapshot? {
-        val metrics = runCatching { AxKernelManager.getMetrics() }.getOrNull() ?: return null
-        val gpu = metrics.gpu ?: return null
-        if (gpu.currentFrequencyHz <= 0L && gpu.maxFrequencyHz <= 0L && gpu.usagePercent <= 0f) return null
-
-        val curFreq = (gpu.currentFrequencyHz / 1_000_000L).toInt()
-        val maxFreq = (gpu.maxFrequencyHz / 1_000_000L).toInt()
-        val minFreq = (gpu.minFrequencyHz / 1_000_000L).toInt()
-        val busy = gpu.usagePercent.toInt().coerceIn(0, 100)
-        val controls = runCatching { AxKernelManager.getControls() }.getOrNull() ?: emptyList()
-        val gpuControl = controls.firstOrNull {
-            it.type == AxKernelControl.TYPE_GPU_MAX_FREQ || it.type == AxKernelControl.TYPE_GPU_MIN_FREQ
-        }
-        val availFreqs = gpuControl?.availableValues?.map { normalizeFrequency(it) }?.distinct()?.sorted()
-            ?: KernelConfig.gpuConfig.values.ifEmpty { emptyList() }
-        val governor = findGpuGovernor()
-
-        return GpuSnapshot(
-            frequencyMhz = curFreq,
-            maxFrequencyMhz = maxFreq,
-            minFrequencyMhz = minFreq,
-            busyPercent = busy,
-            governor = governor,
-            availableFrequencies = availFreqs,
-            available = true
-        )
-    }
+    fun collect(): GpuSnapshot = collectFromKernelConfig()
 
     private fun collectFromKernelConfig(): GpuSnapshot {
         val config = KernelConfig.gpuConfig
@@ -112,7 +81,4 @@ object GpuCollector {
         }
         return "unknown"
     }
-
-    private fun normalizeFrequency(freq: Int): Int =
-        if (freq > 100_000_000) freq / 1_000_000 else if (freq > 100_000) freq / 1_000 else freq
 }
