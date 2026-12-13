@@ -248,6 +248,25 @@
     <string name="label_rss_trend">RSS Trend</string>
 
     <string name="leak_title">Memory Leak Detector</string>
+    <string name="diagnostics_heap_title">SystemUI Heap</string>
+    <string name="diagnostics_heap_desc">Capture SystemUI\'s Java heap and break it down by class and bitmap. SystemUI pauses briefly while the dump is taken.</string>
+    <string name="diagnostics_heap_include_images">Include bitmap previews (slower, larger dump)</string>
+    <string name="diagnostics_heap_capture">Capture</string>
+    <string name="diagnostics_heap_capturing">Capturing heap dump from SystemUI…</string>
+    <string name="diagnostics_heap_analyzing">Analyzing heap dump… %1$d%%</string>
+    <string name="diagnostics_heap_failed">Heap capture failed: %1$s</string>
+    <string name="diagnostics_heap_captured_at">Captured</string>
+    <string name="diagnostics_heap_objects">Objects (app heap)</string>
+    <string name="diagnostics_heap_java_size">Shallow size (app heap)</string>
+    <string name="diagnostics_heap_bitmaps">Bitmaps</string>
+    <string name="diagnostics_heap_top_classes">Largest classes</string>
+    <string name="diagnostics_heap_changes">Growth since last capture</string>
+    <string name="diagnostics_heap_no_previous">Capture again later to compare against this snapshot.</string>
+    <string name="diagnostics_heap_since">Compared with capture at %1$s</string>
+    <string name="diagnostics_heap_no_growth">No class grew since the last capture.</string>
+    <string name="diagnostics_heap_largest_bitmaps">Largest bitmaps</string>
+    <string name="diagnostics_heap_estimated">(est.)</string>
+    <string name="diagnostics_heap_no_holder">Holder not found</string>
     <string name="leak_suspects">Leak Suspects</string>
     <string name="leak_growing">Growing Processes (not yet flagged)</string>
     <string name="leak_stable">Stable / Shrinking</string>

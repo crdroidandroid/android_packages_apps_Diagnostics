@@ -158,6 +158,8 @@ fun LeakScreen(modifier: Modifier = Modifier) {
             }
         }
 
+        SystemUiHeapCard()
+
         val leaking = candidates.filter { it.isLeaking }
         if (leaking.isNotEmpty()) {
             StatCard("${stringResource(R.string.leak_suspects)} (${leaking.size})") {
