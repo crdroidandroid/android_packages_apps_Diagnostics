@@ -20,6 +20,7 @@ import android.app.ActivityManager
 import android.app.ActivityThread
 import android.os.Debug
 import java.io.File
+import java.util.concurrent.ConcurrentHashMap
 
 data class ProcessSnapshot(
     val pid: Int,
@@ -67,8 +68,19 @@ object ProcessCollector {
         return runCatching { am.getProcessMemoryInfo(pids.toIntArray()) }.getOrNull()
     }
 
+    private val deniedPids: MutableSet<Int> = ConcurrentHashMap.newKeySet()
+
     internal fun isReadable(info: ActivityManager.RunningAppProcessInfo): Boolean =
-        info.uid == android.os.Process.myUid() && info.processName != "system"
+        info.uid == android.os.Process.myUid() && info.processName != "system" &&
+            info.pid !in deniedPids
+
+    internal fun markUnreadable(pid: Int) {
+        deniedPids.add(pid)
+    }
+
+    internal fun retainLivePids(live: Collection<Int>) {
+        deniedPids.retainAll(live.toSet())
+    }
 
     private fun activityManager(): ActivityManager? = runCatching {
         ActivityThread.currentApplication()?.getSystemService(ActivityManager::class.java)
@@ -83,9 +95,14 @@ object ProcessCollector {
         val processes = mutableListOf<ProcessSnapshot>()
         val unreadable = mutableListOf<Pair<ActivityManager.RunningAppProcessInfo, Long>>()
 
+        retainLivePids(infos.map { it.pid })
         infos.forEachIndexed { index, info ->
             val pidDir = File("/proc/${info.pid}")
-            val stat = if (isReadable(info)) readProcStat(pidDir) else null
+            val stat = if (isReadable(info)) {
+                readProcStat(pidDir).also { if (it == null) markUnreadable(info.pid) }
+            } else {
+                null
+            }
             if (stat == null) {
                 unreadable.add(info to (memInfos?.getOrNull(index)?.totalRss?.toLong() ?: 0L))
                 return@forEachIndexed

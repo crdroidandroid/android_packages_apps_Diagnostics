@@ -108,7 +108,9 @@ object LeakDetector {
             val pid = info.pid
             val mem = memInfos?.getOrNull(index)
             val status = if (ProcessCollector.isReadable(info)) {
-                readStatus(File("/proc/$pid"))?.takeIf { it.rssKb > 0 }
+                val read = readStatus(File("/proc/$pid"))
+                if (read == null) ProcessCollector.markUnreadable(pid)
+                read?.takeIf { it.rssKb > 0 }
             } else {
                 null
             }
