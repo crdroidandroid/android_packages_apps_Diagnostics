@@ -231,11 +231,13 @@
     <string name="status_monitoring">Monitoring</string>
     <string name="col_pid">PID</string>
     <string name="leak_title">Memory Leak Detector</string>
-    <string name="diagnostics_heap_title">SystemUI Heap</string>
-    <string name="diagnostics_heap_desc">Capture SystemUI\'s Java heap and break it down by class and bitmap. SystemUI pauses briefly while the dump is taken.</string>
+    <string name="diagnostics_heap_title">Process Heap</string>
+    <string name="diagnostics_heap_desc">Capture the Java heap of SystemUI or the launcher and break it down by class and bitmap. The process pauses briefly while the dump is taken.</string>
+    <string name="diagnostics_heap_target_systemui">SystemUI</string>
+    <string name="diagnostics_heap_target_launcher">Launcher</string>
     <string name="diagnostics_heap_include_images">Include bitmap previews (slower, larger dump)</string>
     <string name="diagnostics_heap_capture">Capture</string>
-    <string name="diagnostics_heap_capturing">Capturing heap dump from SystemUI…</string>
+    <string name="diagnostics_heap_capturing">Capturing heap dump…</string>
     <string name="diagnostics_heap_analyzing">Analyzing heap dump… %1$d%%</string>
     <string name="diagnostics_heap_failed">Heap capture failed: %1$s</string>
     <string name="diagnostics_heap_captured_at">Captured</string>

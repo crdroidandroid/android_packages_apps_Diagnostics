@@ -23,6 +23,9 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -43,9 +46,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.axion.diagnostics.R
 import com.axion.diagnostics.data.HeapBitmap
+import com.axion.diagnostics.data.HeapCapture
 import com.axion.diagnostics.data.HeapCaptureState
 import com.axion.diagnostics.data.HeapSnapshot
-import com.axion.diagnostics.data.SystemUiHeapCapture
+import com.axion.diagnostics.data.HeapTarget
 import com.axion.diagnostics.ui.components.MonoText
 import com.axion.diagnostics.ui.components.SectionHeader
 import com.axion.diagnostics.ui.components.StatCard
@@ -54,11 +58,13 @@ import com.axion.diagnostics.util.formatBytes
 import java.util.Date
 
 @Composable
-fun SystemUiHeapCard() {
+fun HeapCard() {
     val context = LocalContext.current
-    val state by SystemUiHeapCapture.state.collectAsState()
+    var target by rememberSaveable { mutableStateOf(HeapTarget.SYSTEMUI) }
+    val state by HeapCapture.state(target).collectAsState()
+    val anyBusy = HeapTarget.entries.map { HeapCapture.state(it).collectAsState().value }
+        .any { it is HeapCaptureState.Capturing || it is HeapCaptureState.Analyzing }
     var includeImages by rememberSaveable { mutableStateOf(false) }
-    val busy = state is HeapCaptureState.Capturing || state is HeapCaptureState.Analyzing
 
     StatCard(stringResource(R.string.diagnostics_heap_title)) {
         Text(
@@ -66,6 +72,17 @@ fun SystemUiHeapCard() {
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
+        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+            HeapTarget.entries.forEachIndexed { index, option ->
+                SegmentedButton(
+                    shape = SegmentedButtonDefaults.itemShape(index, HeapTarget.entries.size),
+                    onClick = { target = option },
+                    selected = target == option
+                ) {
+                    Text(stringResource(targetLabel(option)))
+                }
+            }
+        }
         Row(
             modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -78,7 +95,7 @@ fun SystemUiHeapCard() {
             Switch(
                 checked = includeImages,
                 onCheckedChange = { includeImages = it },
-                enabled = !busy
+                enabled = !anyBusy
             )
         }
         Row(
@@ -86,12 +103,12 @@ fun SystemUiHeapCard() {
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Button(
-                onClick = { SystemUiHeapCapture.capture(context, includeImages) },
-                enabled = !busy
+                onClick = { HeapCapture.capture(context, target, includeImages) },
+                enabled = !anyBusy
             ) { Text(stringResource(R.string.diagnostics_heap_capture)) }
             OutlinedButton(
-                onClick = { SystemUiHeapCapture.clear(context) },
-                enabled = !busy
+                onClick = { HeapCapture.clear(context, target) },
+                enabled = !anyBusy
             ) { Text(stringResource(R.string.action_clear)) }
         }
 
@@ -117,6 +134,11 @@ fun SystemUiHeapCard() {
             is HeapCaptureState.Done -> HeapResults(s.snapshot)
         }
     }
+}
+
+private fun targetLabel(target: HeapTarget): Int = when (target) {
+    HeapTarget.SYSTEMUI -> R.string.diagnostics_heap_target_systemui
+    HeapTarget.LAUNCHER -> R.string.diagnostics_heap_target_launcher
 }
 
 @Composable

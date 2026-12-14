@@ -27,6 +27,11 @@
 
     <queries>
         <provider android:authorities="com.android.systemui.heapdump" />
+        <provider android:authorities="com.android.launcher3.heapdump" />
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.HOME" />
+        </intent>
     </queries>
 
     <application

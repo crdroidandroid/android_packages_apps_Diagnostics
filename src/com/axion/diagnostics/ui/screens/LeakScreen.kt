@@ -158,7 +158,7 @@ fun LeakScreen(modifier: Modifier = Modifier) {
             }
         }
 
-        SystemUiHeapCard()
+        HeapCard()
 
         val leaking = candidates.filter { it.isLeaking }
         if (leaking.isNotEmpty()) {

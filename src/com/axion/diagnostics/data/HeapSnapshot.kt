@@ -6,6 +6,8 @@
 package com.axion.diagnostics.data
 
 import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.ParcelFileDescriptor
 import java.io.File
@@ -40,23 +42,34 @@ sealed interface HeapCaptureState {
     data class Failed(val message: String) : HeapCaptureState
 }
 
-object SystemUiHeapCapture {
+enum class HeapTarget(val key: String) {
+    SYSTEMUI("systemui"),
+    LAUNCHER("launcher")
+}
 
-    private const val AUTHORITY = "com.android.systemui.heapdump"
+object HeapCapture {
+
+    private const val SYSTEMUI_PACKAGE = "com.android.systemui"
     private const val KEEP_DUMPS = 2
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private val _state = MutableStateFlow<HeapCaptureState>(HeapCaptureState.Idle)
-    val state: StateFlow<HeapCaptureState> = _state
+    private val states = HeapTarget.entries.associateWith {
+        MutableStateFlow<HeapCaptureState>(HeapCaptureState.Idle)
+    }
     private var job: Job? = null
 
+    fun state(target: HeapTarget): StateFlow<HeapCaptureState> = states.getValue(target)
+
+    val isBusy: Boolean get() = job?.isActive == true
+
     @Synchronized
-    fun capture(context: Context, includeImages: Boolean) {
+    fun capture(context: Context, target: HeapTarget, includeImages: Boolean) {
         if (job?.isActive == true) return
         val appContext = context.applicationContext
+        val state = states.getValue(target)
         job = scope.launch {
-            _state.value = HeapCaptureState.Capturing
-            _state.value = runCatching { captureAndAnalyze(appContext, includeImages) }
+            state.value = HeapCaptureState.Capturing
+            state.value = runCatching { captureAndAnalyze(appContext, target, includeImages) }
                 .fold(
                     onSuccess = { HeapCaptureState.Done(it) },
                     onFailure = { HeapCaptureState.Failed(it.message ?: it.javaClass.simpleName) }
@@ -65,30 +78,47 @@ object SystemUiHeapCapture {
     }
 
     @Synchronized
-    fun clear(context: Context) {
+    fun clear(context: Context, target: HeapTarget) {
         if (job?.isActive == true) return
-        dumpDir(context.applicationContext).listFiles()?.forEach { it.delete() }
-        _state.value = HeapCaptureState.Idle
+        dumpDir(context.applicationContext, target).listFiles()?.forEach { it.delete() }
+        states.getValue(target).value = HeapCaptureState.Idle
     }
 
-    private fun captureAndAnalyze(context: Context, includeImages: Boolean): HeapSnapshot {
-        val dir = dumpDir(context)
+    private fun targetPackage(context: Context, target: HeapTarget): String = when (target) {
+        HeapTarget.SYSTEMUI -> SYSTEMUI_PACKAGE
+        HeapTarget.LAUNCHER -> context.packageManager
+            .resolveActivity(
+                Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME),
+                PackageManager.MATCH_DEFAULT_ONLY
+            )
+            ?.activityInfo?.packageName
+            ?: throw IllegalStateException("No default launcher found")
+    }
+
+    private fun captureAndAnalyze(
+        context: Context,
+        target: HeapTarget,
+        includeImages: Boolean
+    ): HeapSnapshot {
+        val state = states.getValue(target)
+        val dir = dumpDir(context, target)
         val capturedAt = System.currentTimeMillis()
-        val target = File(dir, "systemui-$capturedAt.hprof")
+        val dump = File(dir, "heap-$capturedAt.hprof")
+        val pkg = targetPackage(context, target)
         val uri = Uri.Builder()
             .scheme("content")
-            .authority(AUTHORITY)
+            .authority("$pkg.heapdump")
             .path("heap")
             .apply { if (includeImages) appendQueryParameter("bitmaps", "png") }
             .build()
         val pfd = context.contentResolver.openFileDescriptor(uri, "r")
-            ?: throw IllegalStateException("SystemUI returned no heap dump")
+            ?: throw IllegalStateException("$pkg returned no heap dump")
         try {
             ParcelFileDescriptor.AutoCloseInputStream(pfd).use { input ->
-                FileOutputStream(target).use { output -> input.copyTo(output, 1 shl 20) }
+                FileOutputStream(dump).use { output -> input.copyTo(output, 1 shl 20) }
             }
-            val analysis = HprofParser(target) { progress ->
-                _state.value = HeapCaptureState.Analyzing(progress)
+            val analysis = HprofParser(dump) { progress ->
+                state.value = HeapCaptureState.Analyzing(progress)
             }.parse()
 
             val previous = latestSummary(dir)
@@ -97,20 +127,20 @@ object SystemUiHeapCapture {
 
             return HeapSnapshot(
                 capturedAt = capturedAt,
-                file = target,
+                file = dump,
                 analysis = analysis,
                 previousCapturedAt = previous?.first,
                 deltas = previous?.let { computeDeltas(it.second, analysis.classes) }.orEmpty()
             )
         } catch (e: Throwable) {
-            target.delete()
+            dump.delete()
             throw e
         }
     }
 
-    private fun dumpDir(context: Context): File {
+    private fun dumpDir(context: Context, target: HeapTarget): File {
         val root = context.getExternalFilesDir(null) ?: context.filesDir
-        return File(root, "heap").apply { mkdirs() }
+        return File(root, "heap/${target.key}").apply { mkdirs() }
     }
 
     private fun summaryFile(dir: File, capturedAt: Long) = File(dir, "summary-$capturedAt.tsv")
@@ -155,7 +185,7 @@ object SystemUiHeapCapture {
     }
 
     private fun pruneOld(dir: File) {
-        listOf("systemui-" to ".hprof", "summary-" to ".tsv").forEach { (prefix, suffix) ->
+        listOf("heap-" to ".hprof", "summary-" to ".tsv").forEach { (prefix, suffix) ->
             dir.listFiles { f -> f.name.startsWith(prefix) && f.name.endsWith(suffix) }
                 ?.sortedByDescending { it.name.removePrefix(prefix).removeSuffix(suffix).toLongOrNull() ?: 0L }
                 ?.drop(KEEP_DUMPS)
