@@ -53,18 +53,22 @@ import com.crdroid.diagnostics.data.HardwareTest
 import com.crdroid.diagnostics.data.HardwareTestResults
 import com.crdroid.diagnostics.data.TestResult
 import com.crdroid.diagnostics.ui.screens.tests.BiometricTest
+import com.crdroid.diagnostics.ui.screens.tests.BluetoothTest
 import com.crdroid.diagnostics.ui.screens.tests.BrightnessTest
 import com.crdroid.diagnostics.ui.screens.tests.ButtonsTest
+import com.crdroid.diagnostics.ui.screens.tests.CameraTest
 import com.crdroid.diagnostics.ui.screens.tests.ChargingTest
 import com.crdroid.diagnostics.ui.screens.tests.DisplayColorSurface
 import com.crdroid.diagnostics.ui.screens.tests.FlashlightTest
 import com.crdroid.diagnostics.ui.screens.tests.FullscreenLauncher
+import com.crdroid.diagnostics.ui.screens.tests.GpsTest
 import com.crdroid.diagnostics.ui.screens.tests.HeadsetTest
 import com.crdroid.diagnostics.ui.screens.tests.MicrophoneTest
 import com.crdroid.diagnostics.ui.screens.tests.MultitouchSurface
 import com.crdroid.diagnostics.ui.screens.tests.SensorTest
 import com.crdroid.diagnostics.ui.screens.tests.ToneTest
 import com.crdroid.diagnostics.ui.screens.tests.VibrationTest
+import com.crdroid.diagnostics.ui.screens.tests.WifiTest
 
 @Composable
 fun HardwareTestScreen(test: HardwareTest, onClose: () -> Unit) {
@@ -148,6 +152,10 @@ fun HardwareTestScreen(test: HardwareTest, onClose: () -> Unit) {
                 HardwareTest.LIGHT,
                 HardwareTest.PROXIMITY,
                 HardwareTest.MAGNETIC_FIELD -> SensorTest(test)
+                HardwareTest.WIFI -> WifiTest()
+                HardwareTest.BLUETOOTH -> BluetoothTest()
+                HardwareTest.GPS -> GpsTest()
+                HardwareTest.CAMERA -> CameraTest()
                 HardwareTest.FLASHLIGHT -> FlashlightTest()
                 HardwareTest.CHARGING -> ChargingTest()
                 HardwareTest.BIOMETRIC -> BiometricTest()

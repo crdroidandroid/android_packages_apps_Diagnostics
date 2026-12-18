@@ -30,6 +30,7 @@ enum class TestGroup(@StringRes val title: Int) {
     INPUT(R.string.diagnostics_tests_group_input),
     AUDIO(R.string.diagnostics_tests_group_audio),
     SENSORS(R.string.diagnostics_tests_group_sensors),
+    CONNECTIVITY(R.string.diagnostics_tests_group_connectivity),
     OTHER(R.string.diagnostics_tests_group_other)
 }
 
@@ -117,6 +118,26 @@ enum class HardwareTest(
         R.string.diagnostics_test_sensor_summary,
         sensorType = Sensor.TYPE_MAGNETIC_FIELD
     ),
+    WIFI(
+        TestGroup.CONNECTIVITY,
+        R.string.diagnostics_test_wifi,
+        R.string.diagnostics_test_wifi_summary
+    ),
+    BLUETOOTH(
+        TestGroup.CONNECTIVITY,
+        R.string.diagnostics_test_bluetooth,
+        R.string.diagnostics_test_bluetooth_summary
+    ),
+    GPS(
+        TestGroup.CONNECTIVITY,
+        R.string.diagnostics_test_gps,
+        R.string.diagnostics_test_gps_summary
+    ),
+    CAMERA(
+        TestGroup.OTHER,
+        R.string.diagnostics_test_camera,
+        R.string.diagnostics_test_camera_summary
+    ),
     FLASHLIGHT(
         TestGroup.OTHER,
         R.string.diagnostics_test_flashlight,
@@ -195,6 +216,14 @@ object HardwareTestSupport {
             HardwareTest.VIBRATION -> context.getSystemService(VibratorManager::class.java)
                 .defaultVibrator.hasVibrator()
             HardwareTest.FLASHLIGHT -> flashCameraId(context) != null
+            HardwareTest.CAMERA -> context.getSystemService(CameraManager::class.java)
+                .cameraIdList.isNotEmpty()
+            HardwareTest.WIFI ->
+                context.packageManager.hasSystemFeature(PackageManager.FEATURE_WIFI)
+            HardwareTest.BLUETOOTH ->
+                context.packageManager.hasSystemFeature(PackageManager.FEATURE_BLUETOOTH_LE)
+            HardwareTest.GPS ->
+                context.packageManager.hasSystemFeature(PackageManager.FEATURE_LOCATION_GPS)
             HardwareTest.BIOMETRIC -> context.packageManager.let { pm ->
                 pm.hasSystemFeature(PackageManager.FEATURE_FINGERPRINT) ||
                     pm.hasSystemFeature(PackageManager.FEATURE_FACE) ||

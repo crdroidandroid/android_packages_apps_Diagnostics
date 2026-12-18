@@ -6,7 +6,6 @@
 package com.crdroid.diagnostics.ui.screens.tests
 
 import android.Manifest
-import android.content.pm.PackageManager
 import android.media.AudioAttributes
 import android.media.AudioDeviceCallback
 import android.media.AudioDeviceInfo
@@ -17,8 +16,6 @@ import android.media.MediaPlayer
 import android.media.MediaRecorder
 import android.os.Handler
 import android.os.Looper
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -269,31 +266,17 @@ fun ToneTest(earpiece: Boolean) {
 
 @Composable
 fun MicrophoneTest() {
+    PermissionGate(
+        listOf(Manifest.permission.RECORD_AUDIO),
+        R.string.diagnostics_test_microphone_permission
+    ) {
+        MicrophoneRecorder()
+    }
+}
+
+@Composable
+private fun MicrophoneRecorder() {
     val context = LocalContext.current
-    var granted by remember {
-        mutableStateOf(
-            context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) ==
-                PackageManager.PERMISSION_GRANTED
-        )
-    }
-    val launcher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted = it }
-
-    if (!granted) {
-        Text(
-            stringResource(R.string.diagnostics_test_microphone_permission),
-            style = MaterialTheme.typography.bodyMedium
-        )
-        Button(
-            onClick = { launcher.launch(Manifest.permission.RECORD_AUDIO) },
-            shapes = ButtonDefaults.shapes()
-        ) {
-            Text(stringResource(R.string.diagnostics_test_microphone_grant))
-        }
-        return
-    }
-
     val audio = remember { context.getSystemService(AudioManager::class.java) }
     val mics = remember {
         audio.getDevices(AudioManager.GET_DEVICES_INPUTS)
