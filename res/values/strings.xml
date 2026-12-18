@@ -316,7 +316,7 @@
     <string name="cpu_overlay_title">Performance HUD Overlay</string>
     <string name="cpu_overlay_desc">Show real-time floating overlay with CPU, GPU, RAM, and temperature metrics over other apps</string>
     <string name="cpu_overlay_permission_title">Overlay Permission Required</string>
-    <string name="cpu_overlay_permission_desc">AxDiagnostics needs permission to draw over other apps to display the performance overlay.</string>
+    <string name="cpu_overlay_permission_desc">Diagnostics needs permission to draw over other apps to display the performance overlay.</string>
     <string name="cpu_overlay_grant">Grant Permission</string>
     <string name="cpu_overlay_enabled">Overlay enabled</string>
     <string name="cpu_overlay_disabled">Overlay disabled</string>

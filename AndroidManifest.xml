@@ -14,7 +14,7 @@
      limitations under the License.
 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.axion.diagnostics"
+    package="com.crdroid.diagnostics"
     android:sharedUserId="android.uid.system">
 
     <uses-permission android:name="android.permission.DUMP" />
@@ -51,7 +51,7 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
             <intent-filter>
-                <action android:name="com.axion.diagnostics.LAUNCH" />
+                <action android:name="com.crdroid.diagnostics.LAUNCH" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>

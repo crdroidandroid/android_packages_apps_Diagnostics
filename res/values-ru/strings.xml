@@ -288,7 +288,7 @@
     <string name="cpu_overlay_title">Оверлей производительности (HUD)</string>
     <string name="cpu_overlay_desc">Показывать плавающий оверлей в реальном времени с метриками ЦП, ГП, ОЗУ и температуры поверх других приложений</string>
     <string name="cpu_overlay_permission_title">Требуется разрешение на оверлей</string>
-    <string name="cpu_overlay_permission_desc">AxDiagnostics требуется разрешение на отображение поверх других приложений для вывода оверлея производительности.</string>
+    <string name="cpu_overlay_permission_desc">Diagnostics требуется разрешение на отображение поверх других приложений для вывода оверлея производительности.</string>
     <string name="cpu_overlay_grant">Предоставить разрешение</string>
     <string name="cpu_overlay_enabled">Оверлей включен</string>
     <string name="cpu_overlay_disabled">Оверлей отключен</string>

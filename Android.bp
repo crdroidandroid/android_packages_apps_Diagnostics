@@ -13,7 +13,7 @@
 // limitations under the License.
 
 android_app {
-    name: "AxDiagnostics",
+    name: "Diagnostics",
     manifest: "AndroidManifest.xml",
     defaults: ["platform_app_defaults"],
 
@@ -25,7 +25,7 @@ android_app {
     privileged: true,
     system_ext_specific: true,
 
-    required: ["privapp-permissions-axdiagnostics"],
+    required: ["privapp-permissions-diagnostics"],
 
     optimize: {
         enabled: true,
@@ -59,9 +59,9 @@ android_app {
 }
 
 prebuilt_etc {
-    name: "privapp-permissions-axdiagnostics",
+    name: "privapp-permissions-diagnostics",
     system_ext_specific: true,
-    src: "privapp-permissions-axdiagnostics.xml",
+    src: "privapp-permissions-diagnostics.xml",
     sub_dir: "permissions",
     filename_from_src: true,
 }
