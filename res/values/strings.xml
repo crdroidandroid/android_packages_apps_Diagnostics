@@ -30,6 +30,7 @@
     <string name="diagnostics_tab_leaks">Leaks</string>
     <string name="diagnostics_tab_regression">Regression</string>
     <string name="diagnostics_tab_system_server">System Server</string>
+    <string name="diagnostics_tab_device">Device</string>
     <string name="tab_gpu">GPU</string>
 
     <!-- Overview -->
@@ -62,6 +63,49 @@
     <string name="label_build">Build</string>
     <string name="label_kernel">Kernel</string>
     <string name="label_uptime">Uptime</string>
+
+    <!-- Device -->
+    <string name="diagnostics_device_hardware">Hardware</string>
+    <string name="diagnostics_device_soc_manufacturer">SoC manufacturer</string>
+    <string name="diagnostics_device_soc_model">SoC model</string>
+    <string name="diagnostics_device_platform">Platform</string>
+    <string name="diagnostics_device_hardware_name">Hardware</string>
+    <string name="diagnostics_device_board">Board</string>
+    <string name="diagnostics_device_cpu_cores">CPU cores</string>
+    <string name="diagnostics_device_abis">Supported ABIs</string>
+    <string name="diagnostics_device_total_ram">Total RAM</string>
+    <string name="diagnostics_device_display">Display</string>
+    <string name="diagnostics_device_resolution">Resolution</string>
+    <string name="diagnostics_device_density">Density</string>
+    <string name="diagnostics_device_refresh_rate">Refresh rate</string>
+    <string name="diagnostics_device_refresh_rates">Supported refresh rates</string>
+    <string name="diagnostics_device_hdr">HDR</string>
+    <string name="diagnostics_device_wide_color">Wide color gamut</string>
+    <string name="diagnostics_device_graphics">Graphics</string>
+    <string name="diagnostics_device_gpu_vendor">GPU vendor</string>
+    <string name="diagnostics_device_gpu_renderer">GPU renderer</string>
+    <string name="diagnostics_device_opengl_es">OpenGL ES</string>
+    <string name="diagnostics_device_vulkan">Vulkan</string>
+    <string name="diagnostics_device_system">System</string>
+    <string name="diagnostics_device_manufacturer">Manufacturer</string>
+    <string name="diagnostics_device_brand">Brand</string>
+    <string name="diagnostics_device_codename">Codename</string>
+    <string name="diagnostics_device_security_patch">Security patch</string>
+    <string name="diagnostics_device_vendor_security_patch">Vendor security patch</string>
+    <string name="diagnostics_device_build_type">Build type</string>
+    <string name="diagnostics_device_fingerprint">Fingerprint</string>
+    <string name="diagnostics_device_bootloader">Bootloader</string>
+    <string name="diagnostics_device_baseband">Baseband</string>
+    <string name="diagnostics_device_selinux">SELinux</string>
+    <string name="diagnostics_device_selinux_enforcing">Enforcing</string>
+    <string name="diagnostics_device_selinux_permissive">Permissive</string>
+    <string name="diagnostics_device_selinux_disabled">Disabled</string>
+    <string name="diagnostics_device_boot_integrity">Boot integrity</string>
+    <string name="diagnostics_device_verified_boot">Verified boot state</string>
+    <string name="diagnostics_device_bootloader_locked">Bootloader locked</string>
+    <string name="diagnostics_device_vbmeta_state">vbmeta state</string>
+    <string name="diagnostics_device_verity_mode">dm-verity mode</string>
+    <string name="diagnostics_device_debuggable">Debuggable build</string>
 
     <!-- Apps -->
     <string name="col_type">Type</string>
@@ -310,6 +354,7 @@
     <string name="label_full_10">Full (10s)</string>
 
     <!-- More -->
+    <string name="diagnostics_action_export_json">Export JSON</string>
     <string name="toast_report_saved">Report saved: %1$s</string>
     <string name="more_export">Export</string>
     <string name="more_export_hint">Export a full diagnostic report to the app external files directory.</string>
@@ -351,6 +396,9 @@
     <string name="monitor_service_active_minimal">Monitoring system health in the background</string>
 
     <!-- Shared -->
+    <string name="diagnostics_residency_title">Frequency residency</string>
+    <string name="diagnostics_residency_desc">Share of time spent at each frequency since boot.</string>
+    <string name="diagnostics_residency_cluster">CPU %1$s</string>
     <string name="action_clear">Clear</string>
     <string name="action_start">Start</string>
     <string name="action_stop">Stop</string>

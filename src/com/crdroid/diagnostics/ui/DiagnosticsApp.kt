@@ -68,6 +68,7 @@ import com.crdroid.diagnostics.service.CpuOverlayService
 import com.crdroid.diagnostics.ui.screens.AppPowerScreen
 import com.crdroid.diagnostics.ui.screens.BatteryScreen
 import com.crdroid.diagnostics.ui.screens.CpuScreen
+import com.crdroid.diagnostics.ui.screens.DeviceScreen
 import com.crdroid.diagnostics.ui.screens.DrainScreen
 import com.crdroid.diagnostics.ui.screens.GpuScreen
 import com.crdroid.diagnostics.ui.screens.LeakScreen
@@ -82,6 +83,7 @@ import com.crdroid.diagnostics.ui.theme.DiagnosticsTheme
 
 private val tabTitles = listOf(
     R.string.tab_overview,
+    R.string.diagnostics_tab_device,
     R.string.tab_apps,
     R.string.tab_cpu,
     R.string.tab_gpu,
@@ -187,18 +189,19 @@ fun DiagnosticsApp() {
             ) { page ->
                 when (page) {
                     0 -> OverviewScreen()
-                    1 -> AppPowerScreen()
-                    2 -> CpuScreen()
-                    3 -> GpuScreen()
-                    4 -> MemoryScreen()
-                    5 -> BatteryScreen()
-                    6 -> DrainScreen()
-                    7 -> ThermalScreen()
-                    8 -> StorageScreen()
-                    9 -> LeakScreen()
-                    10 -> RegressionScreen()
-                    11 -> SystemServerScreen()
-                    12 -> MoreScreen()
+                    1 -> DeviceScreen()
+                    2 -> AppPowerScreen()
+                    3 -> CpuScreen()
+                    4 -> GpuScreen()
+                    5 -> MemoryScreen()
+                    6 -> BatteryScreen()
+                    7 -> DrainScreen()
+                    8 -> ThermalScreen()
+                    9 -> StorageScreen()
+                    10 -> LeakScreen()
+                    11 -> RegressionScreen()
+                    12 -> SystemServerScreen()
+                    13 -> MoreScreen()
                 }
             }
         }

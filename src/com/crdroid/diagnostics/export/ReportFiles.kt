@@ -30,11 +30,11 @@ object ReportFiles {
         return file.absolutePath
     }
 
-    fun create(context: Context, prefix: String): File {
+    fun create(context: Context, prefix: String, extension: String = "txt"): File {
         val root = context.getExternalFilesDir(null) ?: context.filesDir
         val dir = File(root, "diagnostics")
         dir.mkdirs()
         val timestamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
-        return File(dir, "${prefix}_$timestamp.txt")
+        return File(dir, "${prefix}_$timestamp.$extension")
     }
 }

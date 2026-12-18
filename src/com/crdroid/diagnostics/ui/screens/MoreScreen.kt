@@ -26,6 +26,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -39,6 +40,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.crdroid.diagnostics.R
+import com.crdroid.diagnostics.export.JsonReportExporter
 import com.crdroid.diagnostics.export.ReportExporter
 import com.crdroid.diagnostics.ui.components.StatCard
 import kotlinx.coroutines.Dispatchers
@@ -89,23 +91,44 @@ fun MoreScreen(modifier: Modifier = Modifier) {
                 stringResource(R.string.more_export_hint),
                 style = MaterialTheme.typography.bodySmall
             )
-            Button(
-                shapes = ButtonDefaults.shapes(),
-                onClick = {
-                    scope.launch {
-                        val path = withContext(Dispatchers.IO) {
-                            ReportExporter.export(context)
-                        }
-                        Toast.makeText(
-                            context,
-                            context.getString(R.string.toast_report_saved, path),
-                            Toast.LENGTH_LONG
-                        ).show()
-                    }
-                },
-                modifier = Modifier.padding(top = 8.dp)
+            Row(
+                modifier = Modifier.padding(top = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text(stringResource(R.string.action_export_report))
+                Button(
+                    shapes = ButtonDefaults.shapes(),
+                    onClick = {
+                        scope.launch {
+                            val path = withContext(Dispatchers.IO) {
+                                ReportExporter.export(context)
+                            }
+                            Toast.makeText(
+                                context,
+                                context.getString(R.string.toast_report_saved, path),
+                                Toast.LENGTH_LONG
+                            ).show()
+                        }
+                    }
+                ) {
+                    Text(stringResource(R.string.action_export_report))
+                }
+                OutlinedButton(
+                    shapes = ButtonDefaults.shapes(),
+                    onClick = {
+                        scope.launch {
+                            val path = withContext(Dispatchers.IO) {
+                                JsonReportExporter.export(context)
+                            }
+                            Toast.makeText(
+                                context,
+                                context.getString(R.string.toast_report_saved, path),
+                                Toast.LENGTH_LONG
+                            ).show()
+                        }
+                    }
+                ) {
+                    Text(stringResource(R.string.diagnostics_action_export_json))
+                }
             }
         }
 

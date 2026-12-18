@@ -39,10 +39,14 @@ import androidx.compose.ui.unit.dp
 import com.crdroid.diagnostics.R
 import com.crdroid.diagnostics.data.CpuCollector
 import com.crdroid.diagnostics.data.CpuSnapshot
+import com.crdroid.diagnostics.data.FrequencyResidency
 import com.crdroid.diagnostics.data.ProcessCollector
 import com.crdroid.diagnostics.data.ProcessSnapshot
+import com.crdroid.diagnostics.data.ResidencyGroup
 import com.crdroid.diagnostics.ui.components.MetricProgressCard
 import com.crdroid.diagnostics.ui.components.MonoText
+import com.crdroid.diagnostics.ui.components.RESIDENCY_REFRESH_MS
+import com.crdroid.diagnostics.ui.components.ResidencyCard
 import com.crdroid.diagnostics.ui.components.SparklineChart
 import com.crdroid.diagnostics.ui.components.StatCard
 import com.crdroid.diagnostics.ui.components.StatRow
@@ -58,6 +62,14 @@ fun CpuScreen(modifier: Modifier = Modifier) {
     var cpu by remember { mutableStateOf<CpuSnapshot?>(null) }
     var processes by remember { mutableStateOf<List<ProcessSnapshot>>(emptyList()) }
     var usageHistory by remember { mutableStateOf<List<Float>>(emptyList()) }
+    var residency by remember { mutableStateOf<List<ResidencyGroup>>(emptyList()) }
+
+    LaunchedActiveEffect {
+        while (true) {
+            residency = withContext(Dispatchers.IO) { FrequencyResidency.cpu() }
+            delay(RESIDENCY_REFRESH_MS)
+        }
+    }
 
     LaunchedActiveEffect {
         while (true) {
@@ -151,6 +163,8 @@ fun CpuScreen(modifier: Modifier = Modifier) {
                     }
                 }
             }
+
+            ResidencyCard(residency)
 
             if (c.ddrFreqMhz > 0 || c.l3FreqMhz > 0) {
                 StatCard(stringResource(R.string.cpu_bus_freq)) {

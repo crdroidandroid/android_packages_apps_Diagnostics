@@ -17,10 +17,10 @@
 package com.crdroid.diagnostics.export
 
 import android.content.Context
-import android.os.Build
 import android.os.SystemClock
 import com.crdroid.diagnostics.data.BatteryCollector
 import com.crdroid.diagnostics.data.CpuCollector
+import com.crdroid.diagnostics.data.DeviceInfoCollector
 import com.crdroid.diagnostics.data.DrainTracker
 import com.crdroid.diagnostics.data.GpuCollector
 import com.crdroid.diagnostics.data.HealthAnalyzer
@@ -56,16 +56,10 @@ object ReportExporter {
         sb.appendLine("========================================")
         sb.appendLine()
 
-        // CPU, I/O and per-process figures are measured against the previous sample. Prime
-        // them and let a real window pass; the health summary then takes the one sample the
-        // sections below reuse, so every part of the report shows the same numbers.
-        CpuCollector.collect()
-        IoCollector.collect()
-        ProcessCollector.collect(1)
-        Thread.sleep(SAMPLE_WINDOW_MS)
+        primeSamples()
 
         appendHealthSummary(sb, context)
-        appendSystemInfo(sb)
+        appendSystemInfo(sb, context)
         appendCpuInfo(sb)
         appendMemoryInfo(sb)
         appendStorageInfo(sb)
@@ -84,15 +78,24 @@ object ReportExporter {
         return file.absolutePath
     }
 
-    private fun appendSystemInfo(sb: StringBuilder) {
+    internal fun primeSamples() {
+        CpuCollector.collect()
+        IoCollector.collect()
+        ProcessCollector.collect(1)
+        Thread.sleep(SAMPLE_WINDOW_MS)
+    }
+
+    private fun appendSystemInfo(sb: StringBuilder, context: Context) {
         sb.appendLine("== SYSTEM INFO ==")
-        sb.appendLine("Device: ${Build.MODEL} (${Build.DEVICE})")
-        sb.appendLine("Android: ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT})")
-        sb.appendLine("Build: ${Build.DISPLAY}")
-        sb.appendLine("Kernel: ${System.getProperty("os.version")}")
         val uptime = SystemClock.elapsedRealtime()
         sb.appendLine("Uptime: ${uptime / 3_600_000}h ${(uptime % 3_600_000) / 60_000}m")
-        sb.appendLine("ABI: ${Build.SUPPORTED_ABIS.joinToString()}")
+        DeviceInfoCollector.collect(context).forEach { section ->
+            sb.appendLine()
+            sb.appendLine("[${context.getString(section.title)}]")
+            section.fields.forEach { field ->
+                sb.appendLine("${context.getString(field.label)}: ${field.value}")
+            }
+        }
         sb.appendLine()
     }
 

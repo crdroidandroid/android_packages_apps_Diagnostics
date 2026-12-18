@@ -36,10 +36,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.crdroid.diagnostics.R
+import com.crdroid.diagnostics.data.FrequencyResidency
 import com.crdroid.diagnostics.data.GpuCollector
 import com.crdroid.diagnostics.data.GpuSnapshot
+import com.crdroid.diagnostics.data.ResidencyGroup
 import com.crdroid.diagnostics.ui.components.MetricProgressCard
 import com.crdroid.diagnostics.ui.components.MonoText
+import com.crdroid.diagnostics.ui.components.RESIDENCY_REFRESH_MS
+import com.crdroid.diagnostics.ui.components.ResidencyCard
 import com.crdroid.diagnostics.ui.components.SparklineChart
 import com.crdroid.diagnostics.ui.components.StatCard
 import com.crdroid.diagnostics.ui.components.StatRow
@@ -52,6 +56,14 @@ import kotlinx.coroutines.withContext
 fun GpuScreen(modifier: Modifier = Modifier) {
     var gpu by remember { mutableStateOf<GpuSnapshot?>(null) }
     var usageHistory by remember { mutableStateOf<List<Float>>(emptyList()) }
+    var residency by remember { mutableStateOf<ResidencyGroup?>(null) }
+
+    LaunchedActiveEffect {
+        while (true) {
+            residency = withContext(Dispatchers.IO) { FrequencyResidency.gpu() }
+            delay(RESIDENCY_REFRESH_MS)
+        }
+    }
 
     LaunchedActiveEffect {
         while (true) {
@@ -118,6 +130,8 @@ fun GpuScreen(modifier: Modifier = Modifier) {
                         }
                     }
                 }
+
+                ResidencyCard(listOfNotNull(residency))
             } else {
                 StatCard(stringResource(R.string.gpu_unsupported_title)) {
                     Text(
