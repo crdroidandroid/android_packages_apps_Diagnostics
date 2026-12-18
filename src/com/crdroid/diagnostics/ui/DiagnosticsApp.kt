@@ -49,7 +49,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import com.crdroid.diagnostics.data.HardwareTest
+import com.crdroid.diagnostics.ui.screens.HardwareTestScreen
+import com.crdroid.diagnostics.ui.screens.TestsScreen
 import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -95,6 +99,7 @@ private val tabTitles = listOf(
     R.string.diagnostics_tab_leaks,
     R.string.diagnostics_tab_regression,
     R.string.diagnostics_tab_system_server,
+    R.string.diagnostics_tab_tests,
     R.string.tab_more
 )
 
@@ -121,88 +126,95 @@ fun DiagnosticsApp() {
             return@DiagnosticsTheme
         }
 
+        var activeTest by rememberSaveable { mutableStateOf<HardwareTest?>(null) }
         val pagerState = rememberPagerState(pageCount = { tabTitles.size })
         val coroutineScope = rememberCoroutineScope()
         val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
         val container = MaterialTheme.colorScheme.surfaceContainer
 
-        Scaffold(
-            modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-            containerColor = container,
-            contentWindowInsets = WindowInsets.safeDrawing,
-            topBar = {
-                Column {
-                    LargeFlexibleTopAppBar(
-                        title = {
-                            Text(
-                                stringResource(R.string.app_name),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        },
-                        actions = {
-                            FilledTonalButton(
-                                onClick = {
-                                    Settings.Secure.putInt(cr, DiagnosticsActivity.SETTING_KEY, 0)
-                                    MonitorService.stop(context)
-                                    CpuOverlayService.stop(context)
-                                    MonitorService.setComponentEnabled(context, false)
-                                    enabled = false
-                                },
-                                shapes = ButtonDefaults.shapes(),
-                                modifier = Modifier.padding(end = 12.dp)
-                            ) {
-                                Text(stringResource(R.string.action_disable))
-                            }
-                        },
-                        colors = TopAppBarDefaults.topAppBarColors(
+        Box(modifier = Modifier.fillMaxSize()) {
+            Scaffold(
+                modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+                containerColor = container,
+                contentWindowInsets = WindowInsets.safeDrawing,
+                topBar = {
+                    Column {
+                        LargeFlexibleTopAppBar(
+                            title = {
+                                Text(
+                                    stringResource(R.string.app_name),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            },
+                            actions = {
+                                FilledTonalButton(
+                                    onClick = {
+                                        Settings.Secure.putInt(cr, DiagnosticsActivity.SETTING_KEY, 0)
+                                        MonitorService.stop(context)
+                                        CpuOverlayService.stop(context)
+                                        MonitorService.setComponentEnabled(context, false)
+                                        enabled = false
+                                    },
+                                    shapes = ButtonDefaults.shapes(),
+                                    modifier = Modifier.padding(end = 12.dp)
+                                ) {
+                                    Text(stringResource(R.string.action_disable))
+                                }
+                            },
+                            colors = TopAppBarDefaults.topAppBarColors(
+                                containerColor = container,
+                                scrolledContainerColor = container
+                            ),
+                            scrollBehavior = scrollBehavior
+                        )
+                        PrimaryScrollableTabRow(
+                            selectedTabIndex = pagerState.currentPage,
                             containerColor = container,
-                            scrolledContainerColor = container
-                        ),
-                        scrollBehavior = scrollBehavior
-                    )
-                    PrimaryScrollableTabRow(
-                        selectedTabIndex = pagerState.currentPage,
-                        containerColor = container,
-                        edgePadding = 16.dp
-                    ) {
-                        tabTitles.forEachIndexed { index, titleRes ->
-                            Tab(
-                                selected = pagerState.currentPage == index,
-                                onClick = {
-                                    coroutineScope.launch {
-                                        pagerState.animateScrollToPage(index)
-                                    }
-                                },
-                                text = { Text(stringResource(titleRes)) }
-                            )
+                            edgePadding = 16.dp
+                        ) {
+                            tabTitles.forEachIndexed { index, titleRes ->
+                                Tab(
+                                    selected = pagerState.currentPage == index,
+                                    onClick = {
+                                        coroutineScope.launch {
+                                            pagerState.animateScrollToPage(index)
+                                        }
+                                    },
+                                    text = { Text(stringResource(titleRes)) }
+                                )
+                            }
                         }
                     }
                 }
-            }
-        ) { padding ->
-            HorizontalPager(
-                state = pagerState,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding)
-            ) { page ->
-                when (page) {
-                    0 -> OverviewScreen()
-                    1 -> DeviceScreen()
-                    2 -> AppPowerScreen()
-                    3 -> CpuScreen()
-                    4 -> GpuScreen()
-                    5 -> MemoryScreen()
-                    6 -> BatteryScreen()
-                    7 -> DrainScreen()
-                    8 -> ThermalScreen()
-                    9 -> StorageScreen()
-                    10 -> LeakScreen()
-                    11 -> RegressionScreen()
-                    12 -> SystemServerScreen()
-                    13 -> MoreScreen()
+            ) { padding ->
+                HorizontalPager(
+                    state = pagerState,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(padding)
+                ) { page ->
+                    when (page) {
+                        0 -> OverviewScreen()
+                        1 -> DeviceScreen()
+                        2 -> AppPowerScreen()
+                        3 -> CpuScreen()
+                        4 -> GpuScreen()
+                        5 -> MemoryScreen()
+                        6 -> BatteryScreen()
+                        7 -> DrainScreen()
+                        8 -> ThermalScreen()
+                        9 -> StorageScreen()
+                        10 -> LeakScreen()
+                        11 -> RegressionScreen()
+                        12 -> SystemServerScreen()
+                        13 -> TestsScreen(onOpenTest = { activeTest = it })
+                        14 -> MoreScreen()
+                    }
                 }
+            }
+            activeTest?.let { test ->
+                HardwareTestScreen(test = test, onClose = { activeTest = null })
             }
         }
     }

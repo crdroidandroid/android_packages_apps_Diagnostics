@@ -12,6 +12,9 @@ import com.crdroid.diagnostics.data.CpuCollector
 import com.crdroid.diagnostics.data.DeviceInfoCollector
 import com.crdroid.diagnostics.data.FrequencyResidency
 import com.crdroid.diagnostics.data.GpuCollector
+import com.crdroid.diagnostics.data.HardwareTest
+import com.crdroid.diagnostics.data.HardwareTestResults
+import com.crdroid.diagnostics.data.HardwareTestSupport
 import com.crdroid.diagnostics.data.HealthAnalyzer
 import com.crdroid.diagnostics.data.MemCollector
 import com.crdroid.diagnostics.data.ProcessCollector
@@ -48,6 +51,7 @@ object JsonReportExporter {
             .put("thermal", thermal())
             .put("storage", storage())
             .put("processes", processes())
+            .put("hardware_tests", hardwareTests(context))
 
         val file = ReportFiles.create(context, "diag", "json")
         file.writeText(root.toString(2))
@@ -237,6 +241,19 @@ object JsonReportExporter {
                     .put("rss_kb", proc.rssKb)
                     .put("threads", proc.threads)
             )
+        }
+        return out
+    }
+
+    private fun hardwareTests(context: Context): JSONObject {
+        val results = HardwareTestResults.results(context).value
+        val out = JSONObject()
+        HardwareTest.entries.forEach { test ->
+            val value = when {
+                !HardwareTestSupport.isSupported(context, test) -> "unavailable"
+                else -> results[test]?.name?.lowercase() ?: "not_run"
+            }
+            out.put(test.name.lowercase(), value)
         }
         return out
     }

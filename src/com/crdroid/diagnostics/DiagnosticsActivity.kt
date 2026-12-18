@@ -18,9 +18,11 @@ package com.crdroid.diagnostics
 
 import android.os.Bundle
 import android.provider.Settings
+import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import com.crdroid.diagnostics.data.KeyCapture
 import com.crdroid.diagnostics.ui.DiagnosticsApp
 
 class DiagnosticsActivity : ComponentActivity() {
@@ -31,6 +33,16 @@ class DiagnosticsActivity : ComponentActivity() {
         setContent {
             DiagnosticsApp()
         }
+    }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (KeyCapture.handles(event.keyCode)) {
+            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+                KeyCapture.emit(event.keyCode)
+            }
+            return true
+        }
+        return super.dispatchKeyEvent(event)
     }
 
     override fun onStop() {

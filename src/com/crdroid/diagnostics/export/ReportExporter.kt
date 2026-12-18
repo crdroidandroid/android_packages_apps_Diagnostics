@@ -23,6 +23,8 @@ import com.crdroid.diagnostics.data.CpuCollector
 import com.crdroid.diagnostics.data.DeviceInfoCollector
 import com.crdroid.diagnostics.data.DrainTracker
 import com.crdroid.diagnostics.data.GpuCollector
+import com.crdroid.diagnostics.data.HardwareTest
+import com.crdroid.diagnostics.data.HardwareTestResults
 import com.crdroid.diagnostics.data.HealthAnalyzer
 import com.crdroid.diagnostics.data.IoCollector
 import com.crdroid.diagnostics.data.LeakDetector
@@ -60,6 +62,7 @@ object ReportExporter {
 
         appendHealthSummary(sb, context)
         appendSystemInfo(sb, context)
+        appendHardwareTests(sb, context)
         appendCpuInfo(sb)
         appendMemoryInfo(sb)
         appendStorageInfo(sb)
@@ -83,6 +86,17 @@ object ReportExporter {
         IoCollector.collect()
         ProcessCollector.collect(1)
         Thread.sleep(SAMPLE_WINDOW_MS)
+    }
+
+    private fun appendHardwareTests(sb: StringBuilder, context: Context) {
+        val results = HardwareTestResults.results(context).value
+        if (results.isEmpty()) return
+        sb.appendLine("== HARDWARE TESTS ==")
+        HardwareTest.entries.forEach { test ->
+            val result = results[test]?.name?.lowercase() ?: "not run"
+            sb.appendLine("${context.getString(test.title)}: $result")
+        }
+        sb.appendLine()
     }
 
     private fun appendSystemInfo(sb: StringBuilder, context: Context) {
