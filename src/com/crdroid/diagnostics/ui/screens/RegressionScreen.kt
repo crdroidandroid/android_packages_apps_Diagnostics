@@ -139,6 +139,7 @@ fun RegressionScreen(modifier: Modifier = Modifier) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (isTracking) {
                         Button(
+                            shapes = ButtonDefaults.shapes(),
                             onClick = {
                                 RegressionTracker.stopTracking()
                                 isTracking = false
@@ -148,7 +149,7 @@ fun RegressionScreen(modifier: Modifier = Modifier) {
                             )
                         ) { Text(stringResource(R.string.action_stop)) }
                     } else {
-                        Button(onClick = {
+                        Button(shapes = ButtonDefaults.shapes(), onClick = {
                             RegressionTracker.startTracking()
                             isTracking = true
                         }) { Text(stringResource(R.string.action_start)) }
@@ -159,7 +160,7 @@ fun RegressionScreen(modifier: Modifier = Modifier) {
             if (sampleCount > 0) {
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = {
+                    OutlinedButton(shapes = ButtonDefaults.shapes(), onClick = {
                         scope.launch {
                             val path = withContext(Dispatchers.IO) {
                                 RegressionTracker.saveReport(context)
@@ -172,7 +173,7 @@ fun RegressionScreen(modifier: Modifier = Modifier) {
                         }
                     }) { Text(stringResource(R.string.action_export)) }
 
-                    OutlinedButton(onClick = {
+                    OutlinedButton(shapes = ButtonDefaults.shapes(), onClick = {
                         RegressionTracker.clearHistory()
                         alerts = emptyList()
                         topProcesses = emptyList()

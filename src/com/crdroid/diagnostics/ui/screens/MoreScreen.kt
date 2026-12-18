@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -89,6 +90,7 @@ fun MoreScreen(modifier: Modifier = Modifier) {
                 style = MaterialTheme.typography.bodySmall
             )
             Button(
+                shapes = ButtonDefaults.shapes(),
                 onClick = {
                     scope.launch {
                         val path = withContext(Dispatchers.IO) {
@@ -122,6 +124,7 @@ fun MoreScreen(modifier: Modifier = Modifier) {
                         color = MaterialTheme.colorScheme.error
                     )
                     Button(
+                        shapes = ButtonDefaults.shapes(),
                         onClick = {
                             val intent = Intent(
                                 Settings.ACTION_MANAGE_OVERLAY_PERMISSION,

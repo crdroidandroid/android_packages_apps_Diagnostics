@@ -17,21 +17,33 @@
 package com.crdroid.diagnostics.ui
 
 import android.provider.Settings
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LargeFlexibleTopAppBar
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Tab
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -41,11 +53,14 @@ import androidx.compose.runtime.setValue
 import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.android.axion.compose.scaffold.AxionPinnedTopAppBar
-import com.android.axion.compose.theme.AxionTheme
 import com.crdroid.diagnostics.DiagnosticsActivity
 import com.crdroid.diagnostics.R
 import com.crdroid.diagnostics.service.MonitorService
@@ -63,6 +78,7 @@ import com.crdroid.diagnostics.ui.screens.RegressionScreen
 import com.crdroid.diagnostics.ui.screens.StorageScreen
 import com.crdroid.diagnostics.ui.screens.SystemServerScreen
 import com.crdroid.diagnostics.ui.screens.ThermalScreen
+import com.crdroid.diagnostics.ui.theme.DiagnosticsTheme
 
 private val tabTitles = listOf(
     R.string.tab_overview,
@@ -80,10 +96,9 @@ private val tabTitles = listOf(
     R.string.tab_more
 )
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DiagnosticsApp() {
-    AxionTheme {
+    DiagnosticsTheme {
         val context = LocalContext.current
         val cr = context.contentResolver
         var enabled by remember {
@@ -101,19 +116,35 @@ fun DiagnosticsApp() {
                     enabled = true
                 }
             )
-            return@AxionTheme
+            return@DiagnosticsTheme
         }
 
         val pagerState = rememberPagerState(pageCount = { tabTitles.size })
         val coroutineScope = rememberCoroutineScope()
+        val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+        val container = MaterialTheme.colorScheme.surfaceContainer
 
         Scaffold(
-            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+            modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+            containerColor = container,
+            contentWindowInsets = WindowInsets.safeDrawing,
             topBar = {
                 Column {
-                    AxionPinnedTopAppBar(
-                        title = stringResource(R.string.app_name),
-                        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                    LargeFlexibleTopAppBar(
+                        title = {
+                            Text(
+                                stringResource(R.string.app_name),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        },
+                        subtitle = {
+                            Text(
+                                stringResource(tabTitles[pagerState.currentPage]),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        },
                         actions = {
                             FilledTonalButton(
                                 onClick = {
@@ -123,15 +154,21 @@ fun DiagnosticsApp() {
                                     MonitorService.setComponentEnabled(context, false)
                                     enabled = false
                                 },
+                                shapes = ButtonDefaults.shapes(),
                                 modifier = Modifier.padding(end = 12.dp)
                             ) {
                                 Text(stringResource(R.string.action_disable))
                             }
-                        }
+                        },
+                        colors = TopAppBarDefaults.topAppBarColors(
+                            containerColor = container,
+                            scrolledContainerColor = container
+                        ),
+                        scrollBehavior = scrollBehavior
                     )
                     PrimaryScrollableTabRow(
                         selectedTabIndex = pagerState.currentPage,
-                        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        containerColor = container,
                         edgePadding = 16.dp
                     ) {
                         tabTitles.forEachIndexed { index, titleRes ->
@@ -186,20 +223,43 @@ private fun DisabledScreen(onEnable: () -> Unit) {
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
+            Box(
+                modifier = Modifier
+                    .size(128.dp)
+                    .clip(MaterialShapes.Cookie9Sided.toShape())
+                    .background(MaterialTheme.colorScheme.primaryContainer),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    painterResource(R.drawable.ic_launcher_foreground),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.size(128.dp)
+                )
+            }
+            Spacer(Modifier.height(28.dp))
             Text(
                 stringResource(R.string.app_name),
-                style = MaterialTheme.typography.headlineMedium,
+                style = MaterialTheme.typography.headlineMediumEmphasized,
                 color = MaterialTheme.colorScheme.onSurface
             )
             Spacer(Modifier.height(12.dp))
             Text(
                 stringResource(R.string.disabled_message),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
             )
-            Spacer(Modifier.height(24.dp))
-            FilledTonalButton(onClick = onEnable) {
-                Text(stringResource(R.string.action_enable))
+            Spacer(Modifier.height(32.dp))
+            Button(
+                onClick = onEnable,
+                shapes = ButtonDefaults.shapes(),
+                modifier = Modifier.heightIn(min = 56.dp)
+            ) {
+                Text(
+                    stringResource(R.string.action_enable),
+                    style = MaterialTheme.typography.titleMedium
+                )
             }
         }
     }

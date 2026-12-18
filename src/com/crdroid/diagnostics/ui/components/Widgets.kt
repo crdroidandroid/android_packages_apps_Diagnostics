@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -74,9 +75,8 @@ fun StatCard(
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLarge,
-        color = MaterialTheme.colorScheme.surfaceBright,
-        tonalElevation = 1.dp
+        shape = MaterialTheme.shapes.largeIncreased,
+        color = MaterialTheme.colorScheme.surfaceBright
     ) {
         Column(modifier = Modifier.padding(20.dp)) {
             Text(
@@ -227,8 +227,7 @@ fun MetricProgressCard(
         ) {
             Text(
                 text = primary,
-                style = MaterialTheme.typography.displaySmall,
-                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.displaySmallEmphasized,
                 color = color
             )
             Text(
@@ -237,13 +236,11 @@ fun MetricProgressCard(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        LinearProgressIndicator(
+        LinearWavyProgressIndicator(
             progress = { percent.safePercent() / 100f },
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 16.dp)
-                .height(12.dp)
-                .clip(MaterialTheme.shapes.extraSmall),
+                .padding(top = 16.dp),
             color = color,
             trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
         )

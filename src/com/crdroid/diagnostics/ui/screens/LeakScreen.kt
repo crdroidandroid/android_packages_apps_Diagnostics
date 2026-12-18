@@ -130,6 +130,7 @@ fun LeakScreen(modifier: Modifier = Modifier) {
                 }
                 if (isTracking) {
                     Button(
+                        shapes = ButtonDefaults.shapes(),
                         onClick = { LeakDetector.stopTracking(); isTracking = false },
                         colors = ButtonDefaults.buttonColors(
                             containerColor = MaterialTheme.colorScheme.error
@@ -137,13 +138,14 @@ fun LeakScreen(modifier: Modifier = Modifier) {
                     ) { Text(stringResource(R.string.action_stop)) }
                 } else {
                     Button(
+                        shapes = ButtonDefaults.shapes(),
                         onClick = { LeakDetector.startTracking(); isTracking = true }
                     ) { Text(stringResource(R.string.action_start)) }
                 }
             }
             if (candidates.isNotEmpty()) {
                 Spacer(Modifier.height(8.dp))
-                OutlinedButton(onClick = {
+                OutlinedButton(shapes = ButtonDefaults.shapes(), onClick = {
                     scope.launch {
                         val path = withContext(Dispatchers.IO) {
                             ReportFiles.write(context, "leaks", LeakDetector.exportReport())

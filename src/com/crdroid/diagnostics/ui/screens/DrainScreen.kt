@@ -126,6 +126,7 @@ fun DrainScreen(modifier: Modifier = Modifier) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (isTracking) {
                         Button(
+                            shapes = ButtonDefaults.shapes(),
                             onClick = { DrainTracker.stopTracking(); isTracking = false },
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = MaterialTheme.colorScheme.error
@@ -133,6 +134,7 @@ fun DrainScreen(modifier: Modifier = Modifier) {
                         ) { Text(stringResource(R.string.action_stop)) }
                     } else {
                         Button(
+                            shapes = ButtonDefaults.shapes(),
                             onClick = { DrainTracker.startTracking(); isTracking = true }
                         ) { Text(stringResource(R.string.action_start)) }
                     }
@@ -140,7 +142,7 @@ fun DrainScreen(modifier: Modifier = Modifier) {
             }
             if (summary != null) {
                 Spacer(Modifier.height(8.dp))
-                OutlinedButton(onClick = {
+                OutlinedButton(shapes = ButtonDefaults.shapes(), onClick = {
                     scope.launch {
                         val path = withContext(Dispatchers.IO) {
                             ReportFiles.write(context, "drain", DrainTracker.exportDrainLog())

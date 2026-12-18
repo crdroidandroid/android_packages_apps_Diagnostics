@@ -19,8 +19,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SegmentedButton
@@ -103,10 +104,12 @@ fun HeapCard() {
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Button(
+                shapes = ButtonDefaults.shapes(),
                 onClick = { HeapCapture.capture(context, target, includeImages) },
                 enabled = !anyBusy
             ) { Text(stringResource(R.string.diagnostics_heap_capture)) }
             OutlinedButton(
+                shapes = ButtonDefaults.shapes(),
                 onClick = { HeapCapture.clear(context, target) },
                 enabled = !anyBusy
             ) { Text(stringResource(R.string.action_clear)) }
@@ -116,11 +119,11 @@ fun HeapCard() {
             HeapCaptureState.Idle -> Unit
             HeapCaptureState.Capturing -> {
                 StatusText(stringResource(R.string.diagnostics_heap_capturing))
-                LinearProgressIndicator(modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
+                LinearWavyProgressIndicator(modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
             }
             is HeapCaptureState.Analyzing -> {
                 StatusText(stringResource(R.string.diagnostics_heap_analyzing, (s.progress * 100).toInt()))
-                LinearProgressIndicator(
+                LinearWavyProgressIndicator(
                     progress = { s.progress.coerceIn(0f, 1f) },
                     modifier = Modifier.fillMaxWidth().padding(top = 4.dp)
                 )
