@@ -27,7 +27,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -236,11 +235,13 @@ fun MetricProgressCard(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        LinearWavyProgressIndicator(
+        LinearProgressIndicator(
             progress = { percent.safePercent() / 100f },
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 16.dp),
+                .padding(top = 16.dp)
+                .height(8.dp)
+                .clip(MaterialTheme.shapes.extraSmall),
             color = color,
             trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
         )
