@@ -138,13 +138,6 @@ fun DiagnosticsApp() {
                                 overflow = TextOverflow.Ellipsis
                             )
                         },
-                        subtitle = {
-                            Text(
-                                stringResource(tabTitles[pagerState.currentPage]),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        },
                         actions = {
                             FilledTonalButton(
                                 onClick = {
