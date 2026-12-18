@@ -45,12 +45,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.crdroid.diagnostics.R
 import com.crdroid.diagnostics.data.HealthAnalyzer
 import com.crdroid.diagnostics.data.HealthReport
 import com.crdroid.diagnostics.data.InsightSeverity
-import com.crdroid.diagnostics.ui.components.DeviceMetricRow
+import com.crdroid.diagnostics.ui.components.GaugeTile
 import com.crdroid.diagnostics.ui.components.MonoText
 import com.crdroid.diagnostics.ui.components.ScoreRing
 import com.crdroid.diagnostics.ui.components.SparklineChart
@@ -98,6 +99,8 @@ fun OverviewScreen(modifier: Modifier = Modifier) {
             val warningInsights = r.insights.filter { it.severity == InsightSeverity.WARN }
             val infoInsights = r.insights.filter { it.severity == InsightSeverity.INFO }
 
+            DeviceHeroCard()
+
             HealthScoreCard(r)
 
             StatCard(stringResource(R.string.overview_monitoring_overhead)) {
@@ -138,36 +141,41 @@ fun OverviewScreen(modifier: Modifier = Modifier) {
                 }
             }
 
-            StatCard(stringResource(R.string.overview_quick_stats)) {
-                DeviceMetricRow(
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                GaugeTile(
                     label = stringResource(R.string.label_cpu),
                     value = "%.0f%%".format(r.cpuUsage),
                     detail = r.topCpuProcess,
-                    percent = r.cpuUsage
+                    percent = r.cpuUsage,
+                    modifier = Modifier.weight(1f)
                 )
-                HorizontalDivider()
-                DeviceMetricRow(
+                GaugeTile(
                     label = stringResource(R.string.label_memory),
                     value = "%.0f%%".format(r.memUsage),
                     detail = r.topMemProcess,
-                    percent = r.memUsage
+                    percent = r.memUsage,
+                    modifier = Modifier.weight(1f)
                 )
-                HorizontalDivider()
-                DeviceMetricRow(
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                GaugeTile(
                     label = stringResource(R.string.label_storage),
                     value = "%.0f%%".format(r.storageUsage),
                     detail = r.storageStatus,
-                    percent = r.storageUsage
+                    percent = r.storageUsage,
+                    modifier = Modifier.weight(1f)
                 )
-                HorizontalDivider()
-                DeviceMetricRow(
+                GaugeTile(
                     label = stringResource(R.string.label_battery),
                     value = "${r.batteryLevel}%",
                     detail = r.batteryStatus,
                     percent = r.batteryLevel.toFloat(),
-                    color = batteryColor(r.batteryLevel)
+                    color = batteryColor(r.batteryLevel),
+                    modifier = Modifier.weight(1f)
                 )
-                Spacer(Modifier.height(8.dp))
+            }
+
+            StatCard(stringResource(R.string.overview_quick_stats)) {
                 StatRow(stringResource(R.string.label_top_cpu), r.topCpuProcess)
                 StatRow(stringResource(R.string.label_top_memory), r.topMemProcess)
                 StatRow(stringResource(R.string.label_thermal), r.thermalStatus)
@@ -204,24 +212,6 @@ fun OverviewScreen(modifier: Modifier = Modifier) {
                 )
             }
 
-            StatCard(stringResource(R.string.overview_system)) {
-                StatRow(stringResource(R.string.label_device), Build.MODEL)
-                StatRow(
-                    stringResource(R.string.label_android),
-                    "${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT})"
-                )
-                StatRow(stringResource(R.string.label_build), Build.DISPLAY)
-                StatRow(
-                    stringResource(R.string.label_kernel),
-                    System.getProperty("os.version") ?: "unknown"
-                )
-                val uptime = SystemClock.elapsedRealtime()
-                StatRow(
-                    stringResource(R.string.label_uptime),
-                    "${uptime / 3_600_000}h ${(uptime % 3_600_000) / 60_000}m"
-                )
-            }
-
             if (infoInsights.isNotEmpty()) {
                 StatCard(stringResource(R.string.overview_info)) {
                     infoInsights.forEach { insight ->
@@ -238,6 +228,82 @@ fun OverviewScreen(modifier: Modifier = Modifier) {
             }
         }
     }
+}
+
+@Composable
+private fun DeviceHeroCard() {
+    val uptime = SystemClock.elapsedRealtime()
+    val manufacturer = Build.MANUFACTURER.replaceFirstChar { it.uppercase() }
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.extraLargeIncreased,
+        color = MaterialTheme.colorScheme.secondaryContainer
+    ) {
+        Column(modifier = Modifier.padding(24.dp)) {
+            Text(
+                stringResource(R.string.overview_system),
+                style = MaterialTheme.typography.labelLargeEmphasized,
+                color = MaterialTheme.colorScheme.secondary
+            )
+            Text(
+                Build.MODEL,
+                style = MaterialTheme.typography.displaySmallEmphasized,
+                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = 4.dp)
+            )
+            Text(
+                "$manufacturer · ${Build.DEVICE}",
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.8f)
+            )
+            Row(
+                modifier = Modifier.padding(top = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                HeroChip("${stringResource(R.string.label_android)} ${Build.VERSION.RELEASE}")
+                HeroChip("SDK ${Build.VERSION.SDK_INT}")
+                HeroChip(
+                    "${stringResource(R.string.label_uptime)} " +
+                        "${uptime / 3_600_000}h ${(uptime % 3_600_000) / 60_000}m"
+                )
+            }
+            Spacer(Modifier.height(16.dp))
+            HeroDetail(stringResource(R.string.label_build), Build.DISPLAY)
+            HeroDetail(
+                stringResource(R.string.label_kernel),
+                System.getProperty("os.version") ?: "unknown"
+            )
+        }
+    }
+}
+
+@Composable
+private fun HeroChip(text: String) {
+    Surface(
+        shape = RoundedCornerShape(50),
+        color = MaterialTheme.colorScheme.surfaceContainerLowest
+    ) {
+        Text(
+            text,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+        )
+    }
+}
+
+@Composable
+private fun HeroDetail(label: String, value: String) {
+    Text(
+        "$label: $value",
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.72f),
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis
+    )
 }
 
 @Composable
@@ -258,7 +324,7 @@ private fun HealthScoreCard(report: HealthReport) {
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLarge,
+        shape = MaterialTheme.shapes.extraLargeIncreased,
         color = bgColor
     ) {
         Row(
@@ -269,8 +335,7 @@ private fun HealthScoreCard(report: HealthReport) {
             Column(modifier = Modifier.weight(1f).padding(end = 16.dp)) {
                 Text(
                     report.overallLabel,
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.headlineSmallEmphasized,
                     color = onBgColor
                 )
                 val critCount = report.insights.count { it.severity == InsightSeverity.CRITICAL }

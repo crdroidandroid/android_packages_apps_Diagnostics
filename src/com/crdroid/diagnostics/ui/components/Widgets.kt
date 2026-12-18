@@ -16,6 +16,7 @@
 
 package com.crdroid.diagnostics.ui.components
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -31,6 +32,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -245,6 +247,76 @@ fun MetricProgressCard(
             color = color,
             trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
         )
+    }
+}
+
+@Composable
+fun GaugeTile(
+    label: String,
+    value: String,
+    detail: String,
+    percent: Float,
+    modifier: Modifier = Modifier,
+    color: Color = metricColor(percent)
+) {
+    val progress by animateFloatAsState(
+        targetValue = percent.safePercent() / 100f,
+        animationSpec = MaterialTheme.motionScheme.slowEffectsSpec(),
+        label = "gauge"
+    )
+    val trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
+    Surface(
+        modifier = modifier,
+        shape = MaterialTheme.shapes.largeIncreased,
+        color = MaterialTheme.colorScheme.surfaceBright
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.titleSmallEmphasized,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Box(
+                modifier = Modifier
+                    .padding(top = 12.dp)
+                    .size(96.dp)
+                    .semantics {
+                        progressBarRangeInfo = ProgressBarRangeInfo(progress, 0f..1f)
+                    },
+                contentAlignment = Alignment.Center
+            ) {
+                Canvas(modifier = Modifier.matchParentSize()) {
+                    val strokeWidth = 10.dp.toPx()
+                    val inset = strokeWidth / 2f
+                    val arcSize = Size(size.width - strokeWidth, size.height - strokeWidth)
+                    val topLeft = Offset(inset, inset)
+                    val stroke = Stroke(width = strokeWidth, cap = StrokeCap.Round)
+                    drawArc(trackColor, 135f, 270f, false, topLeft, arcSize, style = stroke)
+                    if (progress > 0f) {
+                        drawArc(color, 135f, 270f * progress, false, topLeft, arcSize, style = stroke)
+                    }
+                }
+                Text(
+                    text = value,
+                    style = MaterialTheme.typography.titleLargeEmphasized,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            }
+            Text(
+                text = detail,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = 8.dp)
+            )
+        }
     }
 }
 
