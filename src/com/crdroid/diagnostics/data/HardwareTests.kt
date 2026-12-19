@@ -118,6 +118,11 @@ enum class HardwareTest(
         R.string.diagnostics_test_sensor_summary,
         sensorType = Sensor.TYPE_MAGNETIC_FIELD
     ),
+    NETWORK(
+        TestGroup.CONNECTIVITY,
+        R.string.diagnostics_test_network,
+        R.string.diagnostics_test_network_summary
+    ),
     WIFI(
         TestGroup.CONNECTIVITY,
         R.string.diagnostics_test_wifi,
@@ -132,6 +137,11 @@ enum class HardwareTest(
         TestGroup.CONNECTIVITY,
         R.string.diagnostics_test_gps,
         R.string.diagnostics_test_gps_summary
+    ),
+    USB(
+        TestGroup.CONNECTIVITY,
+        R.string.diagnostics_test_usb,
+        R.string.diagnostics_test_usb_summary
     ),
     CAMERA(
         TestGroup.OTHER,

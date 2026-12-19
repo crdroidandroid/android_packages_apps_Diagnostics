@@ -371,6 +371,9 @@ object ReportExporter {
                 volume.path
             ))
         }
+        storage.lifetimeEstimation?.let { sb.appendLine("Lifetime used (type A): $it") }
+        storage.lifetimeEstimationB?.let { sb.appendLine("Lifetime used (type B): $it") }
+        storage.preEolInfo?.let { sb.appendLine("Reserve block wear: $it") }
         sb.appendLine()
     }
 

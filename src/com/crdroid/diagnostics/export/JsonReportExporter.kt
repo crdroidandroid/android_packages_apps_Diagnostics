@@ -225,6 +225,7 @@ object JsonReportExporter {
         return JSONObject()
             .put("device_capacity_bytes", storage.deviceCapacityBytes)
             .put("lifetime_estimation", storage.lifetimeEstimation ?: JSONObject.NULL)
+            .put("lifetime_estimation_b", storage.lifetimeEstimationB ?: JSONObject.NULL)
             .put("pre_eol", storage.preEolInfo ?: JSONObject.NULL)
             .put("volumes", volumes)
     }

@@ -65,8 +65,10 @@ import com.crdroid.diagnostics.ui.screens.tests.GpsTest
 import com.crdroid.diagnostics.ui.screens.tests.HeadsetTest
 import com.crdroid.diagnostics.ui.screens.tests.MicrophoneTest
 import com.crdroid.diagnostics.ui.screens.tests.MultitouchSurface
+import com.crdroid.diagnostics.ui.screens.tests.NetworkTest
 import com.crdroid.diagnostics.ui.screens.tests.SensorTest
 import com.crdroid.diagnostics.ui.screens.tests.ToneTest
+import com.crdroid.diagnostics.ui.screens.tests.UsbTest
 import com.crdroid.diagnostics.ui.screens.tests.VibrationTest
 import com.crdroid.diagnostics.ui.screens.tests.WifiTest
 
@@ -152,9 +154,11 @@ fun HardwareTestScreen(test: HardwareTest, onClose: () -> Unit) {
                 HardwareTest.LIGHT,
                 HardwareTest.PROXIMITY,
                 HardwareTest.MAGNETIC_FIELD -> SensorTest(test)
+                HardwareTest.NETWORK -> NetworkTest()
                 HardwareTest.WIFI -> WifiTest()
                 HardwareTest.BLUETOOTH -> BluetoothTest()
                 HardwareTest.GPS -> GpsTest()
+                HardwareTest.USB -> UsbTest()
                 HardwareTest.CAMERA -> CameraTest()
                 HardwareTest.FLASHLIGHT -> FlashlightTest()
                 HardwareTest.CHARGING -> ChargingTest()

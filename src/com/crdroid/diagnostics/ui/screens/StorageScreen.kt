@@ -128,22 +128,30 @@ fun StorageScreen(modifier: Modifier = Modifier) {
                 }
             }
 
-            if (s.lifetimeEstimation != null || s.preEolInfo != null) {
-                StatCard(stringResource(R.string.more_storage_health)) {
-                    s.lifetimeEstimation?.let { est ->
-                        StatRow(stringResource(R.string.more_storage_lifetime), est)
-                    }
-                    s.preEolInfo?.let { eol ->
-                        StatRow(stringResource(R.string.more_storage_eol), eol)
-                    }
-
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = stringResource(R.string.more_storage_health_warning),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+            StatCard(stringResource(R.string.more_storage_health)) {
+                val readable = s.lifetimeEstimation != null ||
+                    s.lifetimeEstimationB != null || s.preEolInfo != null
+                s.lifetimeEstimation?.let { est ->
+                    StatRow(stringResource(R.string.more_storage_lifetime), est)
                 }
+                s.lifetimeEstimationB?.let { est ->
+                    StatRow(stringResource(R.string.diagnostics_storage_lifetime_b), est)
+                }
+                s.preEolInfo?.let { eol ->
+                    StatRow(stringResource(R.string.more_storage_eol), eol)
+                }
+                if (readable) Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = stringResource(
+                        if (readable) {
+                            R.string.more_storage_health_warning
+                        } else {
+                            R.string.diagnostics_storage_health_unavailable
+                        }
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
     }

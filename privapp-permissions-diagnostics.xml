@@ -23,6 +23,7 @@
     <privapp-permissions package="com.crdroid.diagnostics">
         <permission name="android.permission.DUMP" />
         <permission name="android.permission.BATTERY_STATS" />
+        <permission name="android.permission.MANAGE_USB" />
         <permission name="android.permission.WRITE_SECURE_SETTINGS" />
     </privapp-permissions>
 </permissions>

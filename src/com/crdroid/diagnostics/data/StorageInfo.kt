@@ -55,6 +55,7 @@ data class StorageVolumeSnapshot(
 data class StorageSnapshot(
     val volumes: List<StorageVolumeSnapshot>,
     val lifetimeEstimation: String? = null,
+    val lifetimeEstimationB: String? = null,
     val preEolInfo: String? = null,
     val deviceCapacityBytes: Long = 0L
 ) {
@@ -86,15 +87,13 @@ object StorageCollector {
             }
         }
 
-        val ufsLife = getUfsLifeTimeEstimation()
-        val emmcLife = getEmmcLifeTimeEstimation()
-        val lifetime = ufsLife ?: emmcLife
-        val eol = getUfsEolInfo()
+        val health = readHealth()
 
         return StorageSnapshot(
             volumes = volumes,
-            lifetimeEstimation = lifetime,
-            preEolInfo = eol,
+            lifetimeEstimation = health.lifeA,
+            lifetimeEstimationB = health.lifeB,
+            preEolInfo = health.eol,
             deviceCapacityBytes = readDeviceCapacity()
         )
     }
@@ -126,112 +125,81 @@ object StorageCollector {
         }.getOrNull()
     }
 
-    private fun getUfsLifeTimeEstimation(): String? {
-        val paths = listOf(
-            "/sys/devices/platform/soc/4804000.ufshc/health_descriptor/life_time_estimation_a",
-            "/sys/devices/platform/soc/1d84000.ufshc/health_descriptor/life_time_estimation_a",
-            "/sys/devices/platform/soc/1da4000.ufshc/health_descriptor/life_time_estimation_a",
-            "/sys/devices/platform/soc/1d87000.ufshc/health_descriptor/life_time_estimation_a",
-            "/sys/devices/platform/bootdevice/health_descriptor/life_time_estimation_a",
-            "/sys/devices/virtual/mi_memory/mi_memory_device/ufshcd0/dump_health_desc",
-            "/sys/class/block/sdc/device/health_descriptor/life_time_estimation_a",
-            "/sys/class/block/sda/device/health_descriptor/life_time_estimation_a",
-            "/sys/class/block/sdb/device/health_descriptor/life_time_estimation_a"
-        )
-        for (path in paths) {
-            val file = File(path)
-            if (!file.exists()) continue
-            val content = runCatching { file.readText().trim() }.getOrNull() ?: continue
-            if (content.isEmpty()) continue
-            if (!path.contains("dump_health_desc")) return decodeLifeTime(content)
-            val match = Regex("bDeviceLifeTimeEstA\\s*=\\s*(0x[0-9a-fA-F]+|[0-9]+)").find(content)
-            if (match != null) return decodeLifeTime(match.groupValues[1])
-        }
-        return null
+    private val UFS_HEALTH_DIRS = listOf(
+        "/sys/devices/platform/soc/4804000.ufshc/health_descriptor",
+        "/sys/devices/platform/soc/1d84000.ufshc/health_descriptor",
+        "/sys/devices/platform/soc/1da4000.ufshc/health_descriptor",
+        "/sys/devices/platform/soc/1d87000.ufshc/health_descriptor",
+        "/sys/devices/platform/bootdevice/health_descriptor",
+        "/sys/class/scsi_host/host0/health_descriptor",
+        "/sys/class/block/sdc/device/health_descriptor",
+        "/sys/class/block/sda/device/health_descriptor",
+        "/sys/class/block/sdb/device/health_descriptor"
+    )
+
+    private const val MI_HEALTH_DUMP =
+        "/sys/devices/virtual/mi_memory/mi_memory_device/ufshcd0/dump_health_desc"
+
+    private val EMMC_DIRS = listOf(
+        "/sys/block/mmcblk0/device",
+        "/sys/class/block/mmcblk0/device",
+        "/sys/class/mmc_host/mmc0/mmc0:0001",
+        "/sys/devices/platform/bootdevice"
+    )
+
+    private data class Health(val lifeA: String?, val lifeB: String?, val eol: String?) {
+        val empty get() = lifeA == null && lifeB == null && eol == null
     }
 
-    private fun decodeLifeTime(hexOrDec: String): String {
-        val clean = hexOrDec.lowercase().removePrefix("0x").trim()
-        val value = clean.toIntOrNull(16) ?: clean.toIntOrNull() ?: return "Unknown"
+    private fun readHealth(): Health {
+        for (dir in UFS_HEALTH_DIRS) {
+            val health = Health(
+                read("$dir/life_time_estimation_a")?.let(::decodeLifeTime),
+                read("$dir/life_time_estimation_b")?.let(::decodeLifeTime),
+                (read("$dir/eol_info") ?: read("$dir/pre_eol_info"))?.let(::decodeEol)
+            )
+            if (!health.empty) return health
+        }
+        read(MI_HEALTH_DUMP)?.let { dump ->
+            fun field(name: String) = Regex("$name\\s*=\\s*(0x[0-9a-fA-F]+|[0-9]+)")
+                .find(dump)?.groupValues?.get(1)
+            val health = Health(
+                field("bDeviceLifeTimeEstA")?.let(::decodeLifeTime),
+                field("bDeviceLifeTimeEstB")?.let(::decodeLifeTime),
+                field("bPreEOLInfo")?.let(::decodeEol)
+            )
+            if (!health.empty) return health
+        }
+        for (dir in EMMC_DIRS) {
+            val life = read("$dir/life_time")?.split("\\s+".toRegex())
+            val health = Health(
+                life?.getOrNull(0)?.let(::decodeLifeTime),
+                life?.getOrNull(1)?.let(::decodeLifeTime),
+                read("$dir/pre_eol_info")?.let(::decodeEol)
+            )
+            if (!health.empty) return health
+        }
+        return Health(null, null, null)
+    }
+
+    private fun read(path: String): String? =
+        runCatching { File(path).readText().trim() }.getOrNull()?.takeIf { it.isNotEmpty() }
+
+    private fun parse(hex: String): Int? = hex.lowercase().trim().removePrefix("0x").toIntOrNull(16)
+
+    private fun decodeLifeTime(hex: String): String? {
+        val value = parse(hex) ?: return null
         return when (value) {
-            0 -> "Unknown"
-            1 -> "0% - 10% used"
-            2 -> "10% - 20% used"
-            3 -> "20% - 30% used"
-            4 -> "30% - 40% used"
-            5 -> "40% - 50% used"
-            6 -> "50% - 60% used"
-            7 -> "60% - 70% used"
-            8 -> "70% - 80% used"
-            9 -> "80% - 90% used"
-            10 -> "90% - 100% used"
+            in 1..10 -> "${(value - 1) * 10}% - ${value * 10}% used"
             11 -> "Exceeded life expectancy"
-            else -> "Unknown"
+            else -> null
         }
     }
 
-    private fun getEmmcLifeTimeEstimation(): String? {
-        val paths = listOf(
-            "/sys/block/mmcblk0/device/life_time",
-            "/sys/class/block/mmcblk0/device/life_time",
-            "/sys/devices/platform/bootdevice/life_time"
-        )
-        for (path in paths) {
-            val file = File(path)
-            if (file.exists()) {
-                val content = runCatching { file.readText().trim() }.getOrNull()
-                if (!content.isNullOrEmpty()) {
-                    val parts = content.split("\\s+".toRegex())
-                    val valueA = parts.getOrNull(0)?.lowercase()?.removePrefix("0x")?.toIntOrNull(16) ?: continue
-                    return when (valueA) {
-                        0 -> "Unknown"
-                        1 -> "0% - 10% used"
-                        2 -> "10% - 20% used"
-                        3 -> "20% - 30% used"
-                        4 -> "30% - 40% used"
-                        5 -> "40% - 50% used"
-                        6 -> "50% - 60% used"
-                        7 -> "60% - 70% used"
-                        8 -> "70% - 80% used"
-                        9 -> "80% - 90% used"
-                        10 -> "90% - 100% used"
-                        11 -> "Exceeded life expectancy"
-                        else -> "Unknown"
-                    }
-                }
-            }
-        }
-        return null
-    }
-
-    private fun getUfsEolInfo(): String? {
-        val paths = listOf(
-            "/sys/devices/platform/soc/4804000.ufshc/health_descriptor/eol_info",
-            "/sys/devices/platform/soc/1d84000.ufshc/health_descriptor/eol_info",
-            "/sys/devices/platform/soc/1da4000.ufshc/health_descriptor/eol_info",
-            "/sys/devices/platform/soc/1d87000.ufshc/health_descriptor/eol_info",
-            "/sys/devices/platform/bootdevice/health_descriptor/eol_info",
-            "/sys/class/block/sdc/device/health_descriptor/eol_info",
-            "/sys/class/block/sda/device/health_descriptor/eol_info",
-            "/sys/class/block/sdb/device/health_descriptor/eol_info"
-        )
-        for (path in paths) {
-            val file = File(path)
-            if (!file.exists()) continue
-            val content = runCatching { file.readText().trim() }.getOrNull() ?: continue
-            if (content.isNotEmpty()) return decodeEol(content)
-        }
-        return null
-    }
-
-    private fun decodeEol(hexOrDec: String): String {
-        val clean = hexOrDec.lowercase().removePrefix("0x").trim()
-        val value = clean.toIntOrNull(16) ?: clean.toIntOrNull() ?: return "Unknown"
-        return when (value) {
-            1 -> "Normal (< 80% reserved blocks consumed)"
-            2 -> "Warning (~ 80% reserved blocks consumed)"
-            3 -> "Critical (> 90% reserved blocks consumed)"
-            else -> "Unknown"
-        }
+    private fun decodeEol(hex: String): String? = when (parse(hex)) {
+        1 -> "Normal (< 80% reserved blocks consumed)"
+        2 -> "Warning (~ 80% reserved blocks consumed)"
+        3 -> "Critical (> 90% reserved blocks consumed)"
+        else -> null
     }
 }

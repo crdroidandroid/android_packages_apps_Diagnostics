@@ -271,6 +271,8 @@
     <string name="more_storage_lifetime">Estimated Lifetime Used</string>
     <string name="more_storage_eol">Reserve Block Wear</string>
     <string name="more_storage_health_warning">Note: Storage health values are coarse estimations provided directly by the hardware controller firmware and may not reflect real-time wear immediately.</string>
+    <string name="diagnostics_storage_lifetime_b">Estimated Lifetime Used (Type B)</string>
+    <string name="diagnostics_storage_health_unavailable">Wear counters are not readable on this device. Free space does not indicate storage health.</string>
 
     <!-- Leaks -->
     <string name="status_monitoring">Monitoring</string>
@@ -582,6 +584,68 @@
     <string name="diagnostics_test_gps_speed">Speed</string>
     <string name="diagnostics_test_gps_constellations">Constellations</string>
     <string name="diagnostics_test_gps_signal">Signal strength</string>
+
+    <string name="diagnostics_test_network">Internet</string>
+    <string name="diagnostics_test_network_summary">Shows the active network and times DNS lookup and TCP connections to a host on port 443. This is not an ICMP ping.</string>
+    <string name="diagnostics_test_network_active">Active network</string>
+    <string name="diagnostics_test_network_type">Type</string>
+    <string name="diagnostics_test_network_none">No network</string>
+    <string name="diagnostics_test_network_cellular">Mobile data</string>
+    <string name="diagnostics_test_network_ethernet">Ethernet</string>
+    <string name="diagnostics_test_network_vpn">VPN</string>
+    <string name="diagnostics_test_network_other">Other</string>
+    <string name="diagnostics_test_network_validated">Internet access validated</string>
+    <string name="diagnostics_test_network_captive">Captive portal</string>
+    <string name="diagnostics_test_network_metered">Metered</string>
+    <string name="diagnostics_test_network_addresses">IP addresses</string>
+    <string name="diagnostics_test_network_dns">DNS servers</string>
+    <string name="diagnostics_test_network_private_dns">Private DNS</string>
+    <string name="diagnostics_test_network_private_dns_auto">Automatic</string>
+    <string name="diagnostics_test_network_private_dns_off">Off</string>
+    <string name="diagnostics_test_network_host">Hostname or IP address</string>
+    <string name="diagnostics_test_network_run">Test connection</string>
+    <string name="diagnostics_test_network_running">Testing…</string>
+    <string name="diagnostics_test_network_results">Results · %1$s</string>
+    <string name="diagnostics_test_network_dns_lookup">DNS lookup</string>
+    <string name="diagnostics_test_network_ms">%1$d ms</string>
+    <string name="diagnostics_test_network_dns_failed">DNS lookup failed</string>
+    <string name="diagnostics_test_network_timeout">Timed out</string>
+    <string name="diagnostics_test_network_unreachable">Unreachable</string>
+    <string name="diagnostics_test_network_failed">Failed</string>
+    <string name="diagnostics_test_network_reachable">Host reachable</string>
+    <string name="diagnostics_test_usb">USB</string>
+    <string name="diagnostics_test_usb_summary">Shows the USB port state, active functions and connected devices. Plug in a cable, charger or USB device.</string>
+    <string name="diagnostics_test_usb_cable">Cable connected</string>
+    <string name="diagnostics_test_usb_data">Data connection</string>
+    <string name="diagnostics_test_usb_port">USB port</string>
+    <string name="diagnostics_test_usb_port_named">USB port %1$s</string>
+    <string name="diagnostics_test_usb_connected">Connected</string>
+    <string name="diagnostics_test_usb_mode">Mode</string>
+    <string name="diagnostics_test_usb_power_role">Power role</string>
+    <string name="diagnostics_test_usb_data_role">Data role</string>
+    <string name="diagnostics_test_usb_data_status">USB data</string>
+    <string name="diagnostics_test_usb_charger">Charger detected</string>
+    <string name="diagnostics_test_usb_pd">USB Power Delivery</string>
+    <string name="diagnostics_test_usb_warnings">Compliance warnings</string>
+    <string name="diagnostics_test_usb_connection">Connection</string>
+    <string name="diagnostics_test_usb_functions">Functions</string>
+    <string name="diagnostics_test_usb_speed">Speed</string>
+    <string name="diagnostics_test_usb_mbps">%1$d Mbps</string>
+    <string name="diagnostics_test_usb_devices">Connected devices · %1$d</string>
+    <string name="diagnostics_test_usb_no_devices">No USB devices attached. Connect one with an OTG adapter.</string>
+    <string name="diagnostics_test_usb_none">None</string>
+    <string name="diagnostics_test_usb_unknown">Unknown</string>
+    <string name="diagnostics_test_usb_role_host">Host</string>
+    <string name="diagnostics_test_usb_role_device">Device</string>
+    <string name="diagnostics_test_usb_mode_dual">Dual role</string>
+    <string name="diagnostics_test_usb_mode_audio">Audio accessory</string>
+    <string name="diagnostics_test_usb_mode_debug">Debug accessory</string>
+    <string name="diagnostics_test_usb_power_source">Source (supplying power)</string>
+    <string name="diagnostics_test_usb_power_sink">Sink (charging)</string>
+    <string name="diagnostics_test_usb_data_enabled">Enabled</string>
+    <string name="diagnostics_test_usb_data_disabled">Disabled</string>
+    <string name="diagnostics_test_usb_data_overheat">Disabled (overheat)</string>
+    <string name="diagnostics_test_usb_data_contaminant">Disabled (contaminant)</string>
 
     <!-- More -->
     <string name="diagnostics_action_export_json">Export JSON</string>
